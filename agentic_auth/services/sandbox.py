@@ -36,7 +36,7 @@ from agentic_auth.errors import (
     ProposalAlreadyDecided,
     QueryValidationError,
 )
-from agentic_auth.models.manifest import STATUS_PROPOSED
+from agentic_auth.models.manifest import STATUS_DECLINED, STATUS_PROPOSED
 from agentic_auth.models.sandbox_run import (
     STATUS_COMPLETED,
     STATUS_DEADLINE_EXCEEDED,
@@ -252,6 +252,41 @@ class SandboxService:
         logger.info(
             "proposal from run %s ratified by %s as version %s", run_id, by, decided.version
         )
+        return decided
+
+    async def reject(
+        self,
+        db: AsyncSession,
+        *,
+        run_id: uuid.UUID,
+        agent_id: uuid.UUID,
+        note: str,
+        acting: ActingAdmin | None = None,
+    ) -> Any:
+        """Turn a proposal down (0.5.0). It never becomes a manifest: it stays on record as
+        ``declined`` with who, when and why, the agent keeps whatever it had, and a new sandbox
+        run can propose again. Allowed for a revoked agent. One decision per proposal, like
+        :meth:`ratify`."""
+        await self._pending(db, run_id=run_id, agent_id=agent_id)
+        by, by_subject = recorded_by(acting)
+        decided = await manifests_repo.decide_proposal(
+            db,
+            run_id=run_id,
+            agent_id=agent_id,
+            values={
+                "status": STATUS_DECLINED,
+                "rejected_by": by,
+                "rejected_by_subject": by_subject,
+                "rejected_at": datetime.now(UTC),
+                "decision_note": note,
+            },
+        )
+        if decided is None:
+            await db.rollback()
+            raise await self._already_decided(db, run_id)
+        await db.commit()
+        get_metrics().proposals_rejected.inc()
+        logger.info("proposal from run %s rejected by %s", run_id, by)
         return decided
 
     async def _pending(self, db: AsyncSession, *, run_id: uuid.UUID, agent_id: uuid.UUID) -> Any:

@@ -53,11 +53,29 @@ async def test_round_trip(scratch_database) -> None:  # noqa: F811
         is True
     )
 
+    # 0011: reject
+    assert {"rejected_by", "rejected_by_subject", "rejected_at"} <= await _columns(
+        scratch_database, "manifests"
+    )
+    status_check = await _scalar(
+        scratch_database,
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'ck_manifests_status'",
+    )
+    assert "declined" in status_check
+    assert (
+        await _scalar(
+            scratch_database,
+            "SELECT 1 FROM pg_indexes WHERE indexname = 'ix_manifests_proposals'",
+        )
+        == 1
+    )
+
     _alembic(scratch_database, "downgrade", BEFORE)
     assert "ratified_by_subject" not in await _columns(scratch_database, "manifests")
     assert "revoked_by" not in await _columns(scratch_database, "trust_anchors")
 
     assert "txid" not in await _columns(scratch_database, "audit_decisions")
+    assert "rejected_at" not in await _columns(scratch_database, "manifests")
 
     _alembic(scratch_database, "upgrade", "head")
     assert "revoked_by_subject" in await _columns(scratch_database, "trust_anchors")

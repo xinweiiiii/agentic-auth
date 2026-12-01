@@ -68,6 +68,7 @@ class ControlPlaneMetrics:
     # -- 0.5.0: admin and audit API (feature 013) --
     # An acting-person header sent with a token other than the admin token: ignored, counted.
     acting_admin_ignored: Counter
+    proposals_rejected: Counter
     # -- Phase 6: the observability layer --
     # The layer observing itself, so telemetry loss and telemetry posture are both visible.
     # cause=malformed|absent|baggage_dropped
@@ -212,6 +213,11 @@ def build_control_plane_metrics(registry: CollectorRegistry | None = None) -> Co
         acting_admin_ignored=Counter(
             "agentic_auth_acting_admin_ignored",
             "Acting-person headers ignored because the request did not use the admin token",
+            registry=registry,
+        ),
+        proposals_rejected=Counter(
+            "agentic_auth_proposals_rejected",
+            "Cold-start proposals an administrator turned down",
             registry=registry,
         ),
         trace_context_rejected=Counter(

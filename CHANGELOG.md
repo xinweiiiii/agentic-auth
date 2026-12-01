@@ -33,6 +33,15 @@ versioning](https://semver.org/spec/v2.0.0.html).
   start on an older server. The newest rows appear once the oldest open transaction in the
   database finishes, so set `idle_in_transaction_session_timeout` to keep a forgotten session
   from holding the feed back.
+- **Reject a cold-start proposal.** `POST /v1/agents/{id}/proposed-manifest/reject` with
+  `{run_id, note}` (the note is required) turns a proposal down. It never becomes a manifest:
+  the agent keeps whatever it had, a new sandbox run can propose again, and the proposal stays
+  on record with who, when and why. Allowed for a revoked agent. Counted in
+  `agentic_auth_proposals_rejected`. CLI: `agentic-auth sandbox reject`. SDK:
+  `admin.reject_proposal()`.
+- **Every proposal, across agents.** `GET /v1/proposed-manifests?status=proposed|ratified|rejected|any`
+  lists cold-start proposals newest first with who decided each and the note. The audit-reader
+  token is enough. CLI: `agentic-auth sandbox proposals`. SDK: `audit.proposals()`.
 - Ratify now keeps the optional `note` it always accepted, returned as `note` and on the
   proposal read as `decision_note`.
 
@@ -44,6 +53,11 @@ versioning](https://semver.org/spec/v2.0.0.html).
   (was `409 already_ratified`), and `details` names who decided it, when, and how. The decision
   is now a single conditional update, so two concurrent ratifies can no longer both succeed.
 - Ratifying the proposal of a revoked agent is refused with `409 agent_revoked`.
+
+### Fixed
+
+- `GET /v1/agents` failed with a 500 when any agent's newest manifest row was a pending
+  cold-start proposal: `latest_status` now allows `proposed`.
 - `GET /v1/agents/{id}/proposed-manifest` reports the proposal's real `status` (`proposed`,
   `ratified` or `rejected`; it always said `proposed`) and who decided it.
 - **Embedded stores** created by 0.4.x are refused, as with 0.4.0's upgrade: 0.5.0 adds columns

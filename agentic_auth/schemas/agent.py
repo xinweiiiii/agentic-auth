@@ -11,6 +11,9 @@ from pydantic import BaseModel, ConfigDict
 from agentic_auth.schemas.manifest import AgentManifest, AgentName
 
 ManifestStatus = Literal["reconciled", "needs_review", "rejected"]
+# What an agent's newest manifest row can be. Includes "proposed": an agent whose newest row is
+# a pending cold-start proposal used to make GET /v1/agents fail validation (fixed in 0.5.0).
+LatestManifestStatus = Literal["reconciled", "needs_review", "rejected", "proposed"]
 # Phase 4 identity state.
 AgentStatus = Literal["registered", "enrolled", "quarantined", "revoked"]
 
@@ -49,7 +52,7 @@ class AgentRead(BaseModel):
     principal_ref: str | None
     trust_anchor_version: int | None
     latest_manifest_version: int | None
-    latest_status: ManifestStatus | None
+    latest_status: LatestManifestStatus | None
     created_at: datetime
 
 
@@ -59,4 +62,4 @@ class AgentListItem(BaseModel):
     status: AgentStatus
     trust_anchor_version: int | None
     latest_manifest_version: int | None
-    latest_status: ManifestStatus | None
+    latest_status: LatestManifestStatus | None
