@@ -186,6 +186,10 @@ class AuditDecisionListItem(BaseModel):
     # Additive. `embedded` marks a decision made by an in-process control plane, which is
     # for development and testing only (agentic_auth.embedded).
     deployment: Literal["server", "embedded"] = "server"
+    # 0.5.0 (feature 013). ``seq``: unique, never changing, increasing with insertion order.
+    # ``feed_position``: an opaque token to resume ``GET /v1/audit/decisions/feed`` from.
+    seq: int | None = None
+    feed_position: str | None = None
 
     @field_validator("guarantee_level", mode="before")
     @classmethod
@@ -203,6 +207,24 @@ class AuditPageInfo(BaseModel):
     limit: int
     # The high-water mark this iteration is fixed to. Null only when nothing is recorded.
     as_of_seq: int | None
+
+
+class AuditFeedPageInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limit: int
+    # Resume from here. The last row's feed_position, or the requested position (resolved to
+    # a token for ``now``) when the page is empty.
+    next_after: str
+    # Fewer than ``limit`` eligible rows: the reader has everything visible so far.
+    caught_up: bool
+
+
+class AuditFeedPage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    data: list[AuditDecisionListItem]
+    page: AuditFeedPageInfo
 
 
 class AuditDecisionPage(BaseModel):

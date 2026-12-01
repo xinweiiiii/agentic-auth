@@ -14,8 +14,8 @@ from fastapi import APIRouter, Query
 
 from agentic_auth.api.deps import AuditReaderDep, PaginationDep, SessionDep
 from agentic_auth.api.service_deps import ChainQueryServiceDep
-from agentic_auth.schemas.audit import AuditDecisionPage, ChainRead
-from agentic_auth.services.decision_history import history_page
+from agentic_auth.schemas.audit import AuditDecisionPage, AuditFeedPage, ChainRead
+from agentic_auth.services.decision_history import feed_page, history_page
 
 router = APIRouter(prefix="/v1/audit", tags=["audit"], dependencies=[AuditReaderDep])
 
@@ -30,6 +30,49 @@ async def get_chain(
 ) -> ChainRead:
     """The full delegation chain for one recorded action, back to the consenting human."""
     return await chains.get(db, action_id)
+
+
+@router.get("/decisions/feed", response_model=AuditFeedPage)
+async def decisions_feed(
+    db: SessionDep,
+    after: OptionalQuery = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    session_id: OptionalQuery = None,
+    agent: OptionalQuery = None,
+    outcome: OptionalQuery = None,
+    deny_reason: OptionalQuery = None,
+    enforced: OptionalQuery = None,
+    target_kind: OptionalQuery = None,
+    since: OptionalQuery = None,
+    until: OptionalQuery = None,
+    taint: OptionalQuery = None,
+    privileged: OptionalQuery = None,
+) -> AuditFeedPage:
+    """The decision log read forward, oldest first, without ever skipping a row.
+
+    ``after`` is ``start`` (the default: the beginning of history), ``now`` (the current head,
+    so the next call returns only what is new), or the ``next_after`` / ``feed_position`` from
+    a previous read. A row appears only once every transaction older than it has finished, so
+    resuming from the last position you saw never misses a row that committed late. Poll again
+    when ``caught_up`` is true.
+    """
+    return await feed_page(
+        db,
+        raw_filters={
+            "session_id": session_id,
+            "agent": agent,
+            "outcome": outcome,
+            "deny_reason": deny_reason,
+            "enforced": enforced,
+            "target_kind": target_kind,
+            "since": since,
+            "until": until,
+            "taint": taint,
+            "privileged": privileged,
+        },
+        after=after,
+        limit=limit,
+    )
 
 
 @router.get("/decisions", response_model=AuditDecisionPage)

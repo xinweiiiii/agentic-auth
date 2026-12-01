@@ -355,6 +355,77 @@ class AuditPlane:
             ),
         )
 
+    # -- the forward feed (0.5.0) ------------------------------------------------
+
+    async def feed(
+        self, *, after: str = "start", limit: int = 100, **filters: str | bool | None
+    ) -> dict[str, Any]:
+        """One page of the decision log read forward (``GET /v1/audit/decisions/feed``).
+
+        ``after`` is ``"start"``, ``"now"``, or the ``page.next_after`` / a row's
+        ``feed_position`` from a previous read. Takes the same filters as :meth:`decisions`.
+        """
+        params = {k: (str(v).lower() if isinstance(v, bool) else v) for k, v in filters.items()}
+        result: dict[str, Any] = await self._t.json(
+            "GET",
+            "/v1/audit/decisions/feed",
+            token=self._token,
+            params=_params(after=after, limit=limit, **params),
+        )
+        return result
+
+    def tail(
+        self,
+        *,
+        after: str = "now",
+        poll_s: float = 1.0,
+        limit: int = 200,
+        **filters: str | bool | None,
+    ) -> AuditTail:
+        """Follow the decision log: an async iterator of rows, resumable from ``.position``.
+
+            tail = client.audit.tail(after=saved_position)
+            async for row in tail:
+                forward(row)
+                saved_position = tail.position   # persist; resume from it later
+
+        Never skips a row, even one that committed late. Ends only when the caller stops.
+        """
+        return AuditTail(self, after=after, poll_s=poll_s, limit=limit, filters=filters)
+
+
+class AuditTail:
+    """See :meth:`AuditPlane.tail`."""
+
+    def __init__(
+        self,
+        plane: AuditPlane,
+        *,
+        after: str,
+        poll_s: float,
+        limit: int,
+        filters: dict[str, str | bool | None],
+    ) -> None:
+        self._plane, self.position = plane, after
+        self._poll_s, self._limit, self._filters = poll_s, limit, filters
+
+    def __aiter__(self) -> AuditTail:
+        self._buffer: list[dict[str, Any]] = []
+        return self
+
+    async def __anext__(self) -> dict[str, Any]:
+        import asyncio
+
+        while not self._buffer:
+            page = await self._plane.feed(after=self.position, limit=self._limit, **self._filters)
+            self._buffer = list(page["data"])
+            if not self._buffer:
+                self.position = page["page"]["next_after"]
+                await asyncio.sleep(self._poll_s)
+        row = self._buffer.pop(0)
+        self.position = row["feed_position"]
+        return row
+
 
 class IdentityPlane:
     """What an offline verifier bootstraps from, and what an operator reads back.

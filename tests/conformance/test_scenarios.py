@@ -363,6 +363,34 @@ async def test_s13_admin_actions_name_the_acting_person(request, deployment) -> 
     t.save()
 
 
+async def test_s14_the_feed_reads_forward_and_resumes(request, deployment) -> None:
+    """0.5.0 (OSS-3): the forward feed returns every decision oldest first, and resuming from a
+    position returns exactly what came after it, the same on both deployments."""
+    t = _t(request, deployment)
+    await deployment.register(chain_docs())
+    sdk = deployment.sdk
+    start = (await sdk.audit.feed(after="now"))["page"]["next_after"]
+    session = await sdk.consent(scope=ORCHESTRATOR, user_sub=USER)
+    ctx = session.context()
+    for target, data_class in (
+        (f"agent://{KB_SEARCH}", "kb.internal"),
+        (f"agent://{SUMMARIZER}", "account.read"),
+    ):
+        _, ctx = await sdk.hop(ctx, target=target, data_class=data_class)
+    await _denied(sdk.authorize(ctx, target=f"agent://{ORCHESTRATOR}", data_class="kb.internal"))
+
+    first = await sdk.audit.feed(after=start, limit=2)
+    rest = await sdk.audit.feed(after=first["page"]["next_after"])
+    rows = first["data"] + rest["data"]
+    seqs = [r["seq"] for r in rows]
+    assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
+    assert rest["page"]["caught_up"] is True
+    newest_first = {"data": list(reversed(rows))}
+    t.add("feed", audit_view(newest_first))
+    t.add("pages", [len(first["data"]), len(rest["data"])])
+    t.save()
+
+
 def test_taint_is_a_recognised_label() -> None:
     """Guards the Taint import used by the transcript's grant view."""
     assert Taint.UNTRUSTED_EXTERNAL.value == "untrusted_external"

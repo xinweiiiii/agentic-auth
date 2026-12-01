@@ -13,14 +13,15 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession as DbSession
 
 from agentic_auth.models import AuditDecision
 from agentic_auth.models.audit_decision import target_kind_of
 from agentic_auth.schemas.audit import AuditDecisionFilter
+from agentic_auth.services.audit_feed import START, FeedPosition
 
 
 async def append(
@@ -103,6 +104,32 @@ async def get_committed_allow(db: DbSession, action_id: uuid.UUID) -> AuditDecis
     return await db.get(AuditDecision, action_id)
 
 
+def filtered(stmt: Select[Any], filters: AuditDecisionFilter) -> Select[Any]:
+    """Every filter the decision history accepts, in one place, so the newest-first listing
+    and the forward feed can never disagree about what a filter means."""
+    if filters.session_id is not None:
+        stmt = stmt.where(AuditDecision.session_id == filters.session_id)
+    if filters.agent is not None:
+        stmt = stmt.where(AuditDecision.acting_agent == filters.agent)
+    if filters.outcome is not None:
+        stmt = stmt.where(AuditDecision.outcome == filters.outcome)
+    if filters.deny_reason is not None:
+        stmt = stmt.where(AuditDecision.deny_reason == filters.deny_reason.value)
+    if filters.enforced is not None:
+        stmt = stmt.where(AuditDecision.enforced == filters.enforced)
+    if filters.target_kind is not None:
+        stmt = stmt.where(AuditDecision.target_kind == filters.target_kind)
+    if filters.since is not None:
+        stmt = stmt.where(AuditDecision.ts >= filters.since)
+    if filters.until is not None:
+        stmt = stmt.where(AuditDecision.ts <= filters.until)
+    if filters.taint is not None:
+        stmt = stmt.where(AuditDecision.taint == filters.taint)
+    if filters.privileged is not None:
+        stmt = stmt.where(AuditDecision.privileged == filters.privileged)
+    return stmt
+
+
 async def list_page(
     db: DbSession,
     *,
@@ -131,26 +158,56 @@ async def list_page(
         .order_by(AuditDecision.seq.desc())
         .limit(limit + 1)
     )
-    if filters.session_id is not None:
-        stmt = stmt.where(AuditDecision.session_id == filters.session_id)
-    if filters.agent is not None:
-        stmt = stmt.where(AuditDecision.acting_agent == filters.agent)
-    if filters.outcome is not None:
-        stmt = stmt.where(AuditDecision.outcome == filters.outcome)
-    if filters.deny_reason is not None:
-        stmt = stmt.where(AuditDecision.deny_reason == filters.deny_reason.value)
-    if filters.enforced is not None:
-        stmt = stmt.where(AuditDecision.enforced == filters.enforced)
-    if filters.target_kind is not None:
-        stmt = stmt.where(AuditDecision.target_kind == filters.target_kind)
-    if filters.since is not None:
-        stmt = stmt.where(AuditDecision.ts >= filters.since)
-    if filters.until is not None:
-        stmt = stmt.where(AuditDecision.ts <= filters.until)
-    if filters.taint is not None:
-        stmt = stmt.where(AuditDecision.taint == filters.taint)
-    if filters.privileged is not None:
-        stmt = stmt.where(AuditDecision.privileged == filters.privileged)
+    stmt = filtered(stmt, filters)
 
     rows = list((await db.execute(stmt)).scalars().all())
     return rows[:limit], len(rows) > limit, hwm
+
+
+async def feed_page(
+    db: DbSession,
+    *,
+    filters: AuditDecisionFilter,
+    after: FeedPosition | Literal["now"],
+    limit: int,
+) -> tuple[list[AuditDecision], FeedPosition, bool]:
+    """The rows after ``after`` in feed order, ``(txid, seq)``. Returns ``(rows, next_after,
+    caught_up)`` (feature 013, OSS-3).
+
+    On PostgreSQL only rows whose writing transaction is older than the oldest one still in
+    flight are eligible, read in the same statement as the rows. Every such transaction has
+    finished, so a row that becomes visible later always sorts after every position returned
+    here, and a reader can never skip one (agentic_auth/services/audit_feed.py). SQLite
+    serialises writers, so every committed row is eligible there.
+    """
+    postgres = db.get_bind().dialect.name == "postgresql"
+    eligible = []
+    if postgres:
+        eligible.append(
+            AuditDecision.txid < text("pg_snapshot_xmin(pg_current_snapshot())::text::bigint")
+        )
+
+    if after == "now":
+        head = (
+            await db.execute(
+                select(AuditDecision.txid, AuditDecision.seq)
+                .where(*eligible)
+                .order_by(AuditDecision.txid.desc(), AuditDecision.seq.desc())
+                .limit(1)
+            )
+        ).first()
+        return [], (FeedPosition(head[0], head[1]) if head else START), True
+
+    stmt = (
+        select(AuditDecision)
+        .where(
+            tuple_(AuditDecision.txid, AuditDecision.seq) > tuple_(after.txid, after.seq),
+            *eligible,
+        )
+        .order_by(AuditDecision.txid, AuditDecision.seq)
+        .limit(limit + 1)
+    )
+    rows = list((await db.execute(filtered(stmt, filters))).scalars().all())
+    page = rows[:limit]
+    next_after = FeedPosition(page[-1].txid, page[-1].seq) if page else after
+    return page, next_after, len(rows) <= limit

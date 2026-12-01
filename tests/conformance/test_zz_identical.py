@@ -27,6 +27,7 @@ SCENARIOS = [
     "test_s11_audit_rows_are_append_only",
     "test_s12_reconciliation_rejects_with_a_diff",
     "test_s13_admin_actions_name_the_acting_person",
+    "test_s14_the_feed_reads_forward_and_resumes",
 ]
 
 
