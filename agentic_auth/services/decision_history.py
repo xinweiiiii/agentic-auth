@@ -23,6 +23,8 @@ from agentic_auth.schemas.audit import (
     AuditFeedPage,
     AuditFeedPageInfo,
     AuditPageInfo,
+    AuditSummary,
+    AuditSummaryQuery,
     TransactionFingerprint,
 )
 from agentic_auth.services.audit_cursor import decode_cursor, encode_cursor
@@ -96,4 +98,29 @@ async def history_page(
     return AuditDecisionPage(
         data=items,
         page=AuditPageInfo(next_cursor=next_cursor, limit=limit, as_of_seq=hwm),
+    )
+
+
+async def summary_for(db: AsyncSession, *, since: str | None, until: str | None) -> AuditSummary:
+    """``GET /v1/audit/summary`` (OSS-7). Validated like the history filters, so a bad window
+    is the same ``422 validation_error`` naming the parameter."""
+    try:
+        window = AuditSummaryQuery.model_validate(
+            {k: v for k, v in {"since": since, "until": until}.items() if v is not None}
+        )
+    except ValidationError as exc:
+        fields = [
+            {"loc": ["query", str(e["loc"][0]) if e["loc"] else "since"], "msg": e["msg"]}
+            for e in exc.errors()
+        ]
+        raise QueryValidationError("invalid summary window", fields) from exc
+    decisions, denials, by_reason = await audit_repo.summary(
+        db, since=window.since, until=window.until
+    )
+    return AuditSummary(
+        since=window.since,
+        until=window.until,
+        decisions=decisions,
+        denials=denials,
+        by_deny_reason=by_reason,
     )

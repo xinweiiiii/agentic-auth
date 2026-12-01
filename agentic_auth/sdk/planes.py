@@ -340,6 +340,9 @@ class AuditPlane:
         privileged: bool | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        target: str | None = None,
+        data_class: str | None = None,
+        policy_version: int | None = None,
     ) -> dict[str, Any]:
         """Filtered decision history, newest first, stable under concurrent appends.
 
@@ -363,8 +366,19 @@ class AuditPlane:
                 privileged=None if privileged is None else str(privileged).lower(),
                 limit=limit,
                 cursor=cursor,
+                target=target,
+                data_class=data_class,
+                policy_version=policy_version,
             ),
         )
+
+    async def summary(self, *, since: str, until: str) -> dict[str, Any]:
+        """Decisions, denials, and denials by reason for ``since <= ts < until`` (ISO 8601 with
+        a timezone; at most 90 days)."""
+        result: dict[str, Any] = await self._t.json(
+            "GET", "/v1/audit/summary", token=self._token, params={"since": since, "until": until}
+        )
+        return result
 
     async def proposals(
         self, *, status: str = "proposed", limit: int | None = None, cursor: str | None = None

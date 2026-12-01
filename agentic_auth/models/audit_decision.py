@@ -107,7 +107,11 @@ class AuditDecision(UUIDPrimaryKey, Base):
         Index("ix_audit_decisions_acting_agent_seq", "acting_agent", "seq"),
         Index("ix_audit_decisions_outcome_seq", "outcome", "seq"),
         Index("ix_audit_decisions_outcome_enforced", "outcome", "enforced"),
-        Index("ix_audit_decisions_ts", "ts"),
+        # 0.5.0 (migration 0013): covers the summary's grouped count; replaces a plain ts index.
+        Index("ix_audit_decisions_ts_cover", "ts", postgresql_include=["outcome", "deny_reason"]),
+        Index("ix_audit_decisions_target_seq", "target", "seq"),
+        Index("ix_audit_decisions_data_class_seq", "data_class", "seq"),
+        Index("ix_audit_decisions_policy_version_seq", "policy_version", "seq"),
         Index("ix_audit_decisions_txid_seq", "txid", "seq"),
         Index("ix_audit_decisions_parent_action_id", "parent_action_id"),
     )

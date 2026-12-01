@@ -49,6 +49,15 @@ versioning](https://semver.org/spec/v2.0.0.html).
   is still no operator route that decides one. Backed by a new append-only table,
   `step_up_challenges` (migration 0012); challenges raised before 0.5.0 are not listed, though
   their answers are. CLI: `agentic-auth consent step-ups`. SDK: `audit.step_ups()`.
+- **More audit filters.** `target`, `data_class` and `policy_version` (exact matches, combinable
+  with every existing filter) on `GET /v1/audit/decisions` and the feed. CLI: `--target`,
+  `--data-class`, `--policy-version` on `audit tail`. SDK: the same keywords.
+- **Audit summary.** `GET /v1/audit/summary?since=&until=` returns decisions, denials and
+  denials by reason for a window of at most 90 days, counted by the database rather than by
+  paging. CLI: `agentic-auth audit summary`. SDK: `audit.summary()`.
+- Migration 0013 adds indexes for the filters and a covering index for the summary, built with
+  `CREATE INDEX CONCURRENTLY` so a large audit log stays writable; it replaces the plain `ts`
+  index.
 - Ratify now keeps the optional `note` it always accepted, returned as `note` and on the
   proposal read as `decision_note`.
 

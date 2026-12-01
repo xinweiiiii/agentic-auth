@@ -423,6 +423,38 @@ async def test_s15_step_up_challenges_are_listed_never_exposed(request, deployme
     t.save()
 
 
+async def test_s16_audit_filters_and_summary(request, deployment) -> None:
+    """0.5.0 (OSS-6, OSS-7): filters by target, data class and policy version, and the summary
+    counts, agree between deployments."""
+    from datetime import UTC, datetime, timedelta
+
+    t = _t(request, deployment)
+    await deployment.register(chain_docs())
+    sdk = deployment.sdk
+    session = await sdk.consent(scope=ORCHESTRATOR, user_sub=USER)
+    ctx = session.context()
+    for target, data_class in (
+        (f"agent://{KB_SEARCH}", "kb.internal"),
+        (f"agent://{SUMMARIZER}", "account.read"),
+    ):
+        _, ctx = await sdk.hop(ctx, target=target, data_class=data_class)
+    await _denied(sdk.authorize(ctx, target=f"agent://{ORCHESTRATOR}", data_class="kb.internal"))
+
+    by_target = await sdk.audit.decisions(target=f"agent://{SUMMARIZER}")
+    by_class = await sdk.audit.decisions(data_class="kb.internal")
+    by_version = await sdk.audit.decisions(policy_version=session.policy_version)
+    now = datetime.now(UTC)
+    summary = await sdk.audit.summary(
+        since=(now - timedelta(hours=1)).isoformat(), until=(now + timedelta(minutes=1)).isoformat()
+    )
+    assert summary["decisions"] == len(by_version["data"]) >= 3
+    assert summary["denials"] == 1
+    t.add("by_target", audit_view(by_target))
+    t.add("by_class", audit_view(by_class))
+    t.add("summary", {k: summary[k] for k in ("decisions", "denials", "by_deny_reason")})
+    t.save()
+
+
 def test_taint_is_a_recognised_label() -> None:
     """Guards the Taint import used by the transcript's grant view."""
     assert Taint.UNTRUSTED_EXTERNAL.value == "untrusted_external"

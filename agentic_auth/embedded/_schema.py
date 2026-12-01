@@ -5,7 +5,7 @@ The migrations are not shipped in the wheel, so the revision is recorded here.
 moving with it. A store created at a different revision is refused rather than half-read.
 """
 
-SCHEMA_REVISION = "0012_step_up_challenges"
+SCHEMA_REVISION = "0013_audit_filter_indexes"
 
 # Revisions an older store may be at that differ from SCHEMA_REVISION only by new tables, so
 # opening one creates the missing tables and moves it forward. Anything not listed here is

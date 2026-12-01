@@ -14,8 +14,8 @@ from fastapi import APIRouter, Query
 
 from agentic_auth.api.deps import AuditReaderDep, PaginationDep, SessionDep
 from agentic_auth.api.service_deps import ChainQueryServiceDep
-from agentic_auth.schemas.audit import AuditDecisionPage, AuditFeedPage, ChainRead
-from agentic_auth.services.decision_history import feed_page, history_page
+from agentic_auth.schemas.audit import AuditDecisionPage, AuditFeedPage, AuditSummary, ChainRead
+from agentic_auth.services.decision_history import feed_page, history_page, summary_for
 
 router = APIRouter(prefix="/v1/audit", tags=["audit"], dependencies=[AuditReaderDep])
 
@@ -47,6 +47,9 @@ async def decisions_feed(
     until: OptionalQuery = None,
     taint: OptionalQuery = None,
     privileged: OptionalQuery = None,
+    target: OptionalQuery = None,
+    data_class: OptionalQuery = None,
+    policy_version: OptionalQuery = None,
 ) -> AuditFeedPage:
     """The decision log read forward, oldest first, without ever skipping a row.
 
@@ -69,6 +72,9 @@ async def decisions_feed(
             "until": until,
             "taint": taint,
             "privileged": privileged,
+            "target": target,
+            "data_class": data_class,
+            "policy_version": policy_version,
         },
         after=after,
         limit=limit,
@@ -89,6 +95,9 @@ async def list_decisions(
     until: OptionalQuery = None,
     taint: OptionalQuery = None,
     privileged: OptionalQuery = None,
+    target: OptionalQuery = None,
+    data_class: OptionalQuery = None,
+    policy_version: OptionalQuery = None,
 ) -> AuditDecisionPage:
     """Filtered decision history, newest first, stable under concurrent appends."""
     return await history_page(
@@ -104,7 +113,19 @@ async def list_decisions(
             "until": until,
             "taint": taint,
             "privileged": privileged,
+            "target": target,
+            "data_class": data_class,
+            "policy_version": policy_version,
         },
         limit=pagination.limit,
         cursor=pagination.cursor,
     )
+
+
+@router.get("/summary", response_model=AuditSummary)
+async def summary(
+    db: SessionDep, since: OptionalQuery = None, until: OptionalQuery = None
+) -> AuditSummary:
+    """How many decisions, how many denials, and denials by reason, for ``since <= ts < until``
+    (at most 90 days). Counted by the database, not by paging through rows."""
+    return await summary_for(db, since=since, until=until)

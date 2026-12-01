@@ -127,6 +127,12 @@ def filtered(stmt: Select[Any], filters: AuditDecisionFilter) -> Select[Any]:
         stmt = stmt.where(AuditDecision.taint == filters.taint)
     if filters.privileged is not None:
         stmt = stmt.where(AuditDecision.privileged == filters.privileged)
+    if filters.target is not None:
+        stmt = stmt.where(AuditDecision.target == filters.target)
+    if filters.data_class is not None:
+        stmt = stmt.where(AuditDecision.data_class == filters.data_class)
+    if filters.policy_version is not None:
+        stmt = stmt.where(AuditDecision.policy_version == filters.policy_version)
     return stmt
 
 
@@ -211,3 +217,21 @@ async def feed_page(
     page = rows[:limit]
     next_after = FeedPosition(page[-1].txid, page[-1].seq) if page else after
     return page, next_after, len(rows) <= limit
+
+
+async def summary(
+    db: DbSession, *, since: datetime, until: datetime
+) -> tuple[int, int, dict[str, int]]:
+    """``(decisions, denials, denials by reason)`` for ``since <= ts < until`` (OSS-7). One
+    grouped count, served from the covering index on ``ts`` (migration 0013)."""
+    rows = (
+        await db.execute(
+            select(AuditDecision.outcome, AuditDecision.deny_reason, func.count())
+            .where(AuditDecision.ts >= since, AuditDecision.ts < until)
+            .group_by(AuditDecision.outcome, AuditDecision.deny_reason)
+        )
+    ).all()
+    decisions = sum(n for _, _, n in rows)
+    denials = sum(n for outcome, _, n in rows if outcome == "deny")
+    by_reason = {reason: n for outcome, reason, n in rows if outcome == "deny" and reason}
+    return decisions, denials, by_reason
