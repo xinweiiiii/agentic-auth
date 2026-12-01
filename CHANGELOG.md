@@ -42,6 +42,13 @@ versioning](https://semver.org/spec/v2.0.0.html).
 - **Every proposal, across agents.** `GET /v1/proposed-manifests?status=proposed|ratified|rejected|any`
   lists cold-start proposals newest first with who decided each and the note. The audit-reader
   token is enough. CLI: `agentic-auth sandbox proposals`. SDK: `audit.proposals()`.
+- **See which step-up challenges are waiting.** `GET /v1/consent/step-up?status=pending|approved|declined|expired|any`
+  lists challenges newest first with their session, requested data class, target, reason,
+  lifetime, and who answered. The audit-reader token is enough. It never includes the
+  challenge id, which is what completes a challenge, nor anything derived from it, and there
+  is still no operator route that decides one. Backed by a new append-only table,
+  `step_up_challenges` (migration 0012); challenges raised before 0.5.0 are not listed, though
+  their answers are. CLI: `agentic-auth consent step-ups`. SDK: `audit.step_ups()`.
 - Ratify now keeps the optional `note` it always accepted, returned as `note` and on the
   proposal read as `decision_note`.
 

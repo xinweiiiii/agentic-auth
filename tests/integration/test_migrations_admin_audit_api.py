@@ -70,12 +70,25 @@ async def test_round_trip(scratch_database) -> None:  # noqa: F811
         == 1
     )
 
+    # 0012: the step-up challenge record, append-only
+    assert {"challenge_hash", "expires_at", "data_class"} <= await _columns(
+        scratch_database, "step_up_challenges"
+    )
+    assert (
+        await _scalar(
+            scratch_database,
+            "SELECT 1 FROM pg_trigger WHERE tgname = 'step_up_challenges_no_update_delete'",
+        )
+        == 1
+    )
+
     _alembic(scratch_database, "downgrade", BEFORE)
     assert "ratified_by_subject" not in await _columns(scratch_database, "manifests")
     assert "revoked_by" not in await _columns(scratch_database, "trust_anchors")
 
     assert "txid" not in await _columns(scratch_database, "audit_decisions")
     assert "rejected_at" not in await _columns(scratch_database, "manifests")
+    assert not await _columns(scratch_database, "step_up_challenges")
 
     _alembic(scratch_database, "upgrade", "head")
     assert "revoked_by_subject" in await _columns(scratch_database, "trust_anchors")

@@ -379,6 +379,24 @@ class AuditPlane:
         )
         return result
 
+    async def step_ups(
+        self,
+        *,
+        status: str = "pending",
+        session_id: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> dict[str, Any]:
+        """Step-up challenges by status (``pending``, ``approved``, ``declined``, ``expired``,
+        ``any``), newest first. Read-only; never includes the challenge id."""
+        result: dict[str, Any] = await self._t.json(
+            "GET",
+            "/v1/consent/step-up",
+            token=self._token,
+            params=_params(status=status, session_id=session_id, limit=limit, cursor=cursor),
+        )
+        return result
+
     # -- the forward feed (0.5.0) ------------------------------------------------
 
     async def feed(

@@ -14,15 +14,23 @@ does not advertise an endpoint it will refuse everything from.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, status
+import uuid
+from typing import Annotated, Literal
 
-from agentic_auth.api.deps import AdminDep, ConsentingHumanDep, SessionDep
+from fastapi import APIRouter, Query, status
+
+from agentic_auth.api.deps import AdminDep, AuditReaderDep, ConsentingHumanDep, SessionDep
 from agentic_auth.api.service_deps import RedisDep, SessionServiceDep, StepUpServiceDep
 from agentic_auth.config import get_settings
 from agentic_auth.errors import NotFoundError
 from agentic_auth.schemas.authorize import StepUpChallenge
-from agentic_auth.schemas.stepup import StepUpComplete, StepUpGrantRead, StepUpRequest
-from agentic_auth.services import policy_loader
+from agentic_auth.schemas.stepup import (
+    StepUpComplete,
+    StepUpGrantRead,
+    StepUpListPage,
+    StepUpRequest,
+)
+from agentic_auth.services import policy_loader, stepup_listing
 
 router = APIRouter(prefix="/v1/consent", tags=["step-up"])
 
@@ -83,4 +91,23 @@ async def complete_challenge(
         approved=body.approved,
         approved_by=approver,
         session_ttl_seconds=settings.session_ttl_seconds,
+    )
+
+
+@router.get("/step-up", response_model=StepUpListPage, dependencies=[AuditReaderDep])
+async def list_challenges(
+    db: SessionDep,
+    status_filter: Annotated[
+        Literal["pending", "approved", "declined", "expired", "any"], Query(alias="status")
+    ] = "pending",
+    session_id: Annotated[uuid.UUID | None, Query()] = None,
+    cursor: Annotated[str | None, Query(max_length=256)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> StepUpListPage:
+    """Step-up challenges by status, newest first (0.5.0). Read-only: there is deliberately no
+    operator route that approves, declines or expires one; only the consenting human decides,
+    through ``/v1/consent/step-up/complete``. The challenge id is never included."""
+    _require_enabled()
+    return await stepup_listing.page(
+        db, status=status_filter, session_id=session_id, cursor=cursor, limit=limit
     )
