@@ -39,7 +39,11 @@ os.environ.setdefault(
     "postgresql+asyncpg://app:app@localhost:5432/agentic_auth",
 )
 os.environ["AGENTIC_AUTH_ADMIN_TOKEN"] = "test-admin-token"
-os.environ["AGENTIC_AUTH_REDIS_URL"] = "redis://localhost:6379/15"
+# Always the test database, never an inherited deployment URL. Override the host with
+# AGENTIC_AUTH_TEST_REDIS_URL when 6379 belongs to something else on this machine.
+os.environ["AGENTIC_AUTH_REDIS_URL"] = os.environ.get(
+    "AGENTIC_AUTH_TEST_REDIS_URL", "redis://localhost:6379/15"
+)
 
 from agentic_auth.config import get_settings  # noqa: E402
 from agentic_auth.models import Base  # noqa: E402
