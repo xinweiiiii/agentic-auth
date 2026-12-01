@@ -26,6 +26,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 import agentic_auth
 from agentic_auth import observability
+from agentic_auth.api import openapi_security
 from agentic_auth.api.errors import register_error_handlers
 from agentic_auth.api.v1 import (
     agent_clients,
@@ -123,6 +124,8 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
     app.include_router(audit.router)
     app.include_router(jwks.router)
     app.include_router(well_known.router)
+
+    openapi_security.install(app)
 
     @app.get("/healthz", tags=["ops"])
     async def healthz() -> dict:

@@ -6,6 +6,19 @@ versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Per-operation credentials in the API description.** `openapi/agentic-auth.json` now
+  declares, for every operation, which token it accepts (`adminToken`, `auditToken`,
+  `enrollToken`, `consentToken`, `humanIdToken`, `hopToken`), and `security: []` on the
+  public ones. The declaration is generated from the checks each route runs, and a test
+  holds the two together.
+
+### Changed
+
+- The API description no longer carries a single global `bearerAuth` requirement; each
+  operation states its own.
+
 ## [0.4.0] - 2026-11-27
 
 ### Added
