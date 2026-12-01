@@ -6,6 +6,8 @@ versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
 ### Added
 
 - **Per-operation credentials in the API description.** `openapi/agentic-auth.json` now
@@ -342,6 +344,7 @@ First public release.
 - **Offline verifier library** (`app.verify`) — installable with `pyjwt[crypto]` alone.
 
 [Unreleased]: https://github.com/xinweiiiii/agentic-auth/compare/v0.4.0...HEAD
+[0.5.0]: https://github.com/xinweiiiii/agentic-auth/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/xinweiiiii/agentic-auth/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/xinweiiiii/agentic-auth/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/xinweiiiii/agentic-auth/compare/v0.2.0...v0.2.1
