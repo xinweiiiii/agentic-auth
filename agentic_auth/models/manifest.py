@@ -89,6 +89,9 @@ class Manifest(UUIDPrimaryKey, TimestampCreated, Base):
     )
     ratified_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
     ratified_at: Mapped[datetime | None] = mapped_column(TZDateTime, nullable=True)
+    # 0.5.0: the acting person's issuer|subject; ``ratified_by`` holds the display name.
+    ratified_by_subject: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(String(1024), nullable=True)
 
     agent: Mapped[Agent] = relationship(back_populates="manifests")
     reconciliation_report: Mapped[ReconciliationReport | None] = relationship(

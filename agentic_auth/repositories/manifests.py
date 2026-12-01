@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -125,6 +125,37 @@ async def proposed_from_run(session: AsyncSession, run_id: uuid.UUID) -> Manifes
     return (
         await session.execute(select(Manifest).where(Manifest.proposed_from_run_id == run_id))
     ).scalar_one_or_none()
+
+
+async def decide_proposal(
+    session: AsyncSession,
+    *,
+    run_id: uuid.UUID,
+    agent_id: uuid.UUID,
+    values: dict[str, Any],
+) -> Manifest | None:
+    """Move a pending proposal to its end state, atomically (feature 013, FR-018).
+
+    One conditional ``UPDATE ... WHERE status = 'proposed' RETURNING``: two decisions that
+    arrive together cannot both pass a check-then-write, because only one of them finds the
+    row still pending. Returns the decided row, or ``None`` when it was no longer pending (or
+    does not exist); the caller re-reads to say who decided it.
+    """
+    stmt = (
+        update(Manifest)
+        .where(
+            Manifest.proposed_from_run_id == run_id,
+            Manifest.agent_id == agent_id,
+            Manifest.status == STATUS_PROPOSED,
+        )
+        .values(**values)
+        .returning(Manifest)
+        .execution_options(synchronize_session=False)
+    )
+    row = (await session.execute(stmt)).scalar_one_or_none()
+    if row is not None:
+        await session.refresh(row)
+    return row
 
 
 async def all_reconciled(session: AsyncSession) -> list[Manifest]:

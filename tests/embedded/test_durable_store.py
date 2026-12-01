@@ -14,6 +14,7 @@ import stat
 import pytest
 
 from agentic_auth.embedded import EmbeddedControlPlane, StoreVersionMismatch
+from agentic_auth.embedded._schema import SCHEMA_REVISION
 from agentic_auth.sdk import ControlPlaneRejected, ControlPlaneUnavailable
 from tests.fixtures.chains import KB_SEARCH, ORCHESTRATOR, chain_docs
 from tests.fixtures.discovery.server import RESOURCES
@@ -87,11 +88,13 @@ async def test_a_store_from_another_schema_is_refused(tmp_path) -> None:
     assert "export" in str(exc.value).lower()
 
 
-@pytest.mark.parametrize("older", ["0006_audit_deployment", "0007_imported_audit"])
+@pytest.mark.parametrize(
+    "older", ["0006_audit_deployment", "0007_imported_audit", "0008_mcp_oauth_baseline"]
+)
 async def test_a_0_2_or_0_3_store_is_refused_and_says_to_recreate_it(tmp_path, older) -> None:
-    """0008 adds columns, which opening a store cannot add, so a 0.2.0 (0006) or 0.3.0
-    (0007) store is refused rather than half-read. The embedded-only exception in feature
-    011's spec (FR-019); a server deployment migrates instead."""
+    """0008 and 0009 add columns, which opening a store cannot add, so a 0.2.0 (0006), 0.3.0
+    (0007) or 0.4.0 (0008) store is refused rather than half-read. The embedded-only exception
+    in feature 011's spec (FR-019); a server deployment migrates instead."""
     store = tmp_path / "auth.db"
     async with EmbeddedControlPlane.open(chain_docs(), store=store, capabilities=RESOURCES):
         pass
@@ -102,5 +105,5 @@ async def test_a_0_2_or_0_3_store_is_refused_and_says_to_recreate_it(tmp_path, o
         async with EmbeddedControlPlane.open(store=store, capabilities=RESOURCES):
             pass
     assert exc.value.found == older
-    assert exc.value.expected == "0008_mcp_oauth_baseline"
+    assert exc.value.expected == SCHEMA_REVISION
     assert "export" in str(exc.value).lower() and "new store" in str(exc.value)

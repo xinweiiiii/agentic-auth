@@ -25,10 +25,21 @@ from agentic_auth.schemas.edge_trace import EdgeTrace
 sandbox_app = typer.Typer(help="Cold start: sandboxed observation and manifest proposals.")
 
 
-def _client(base_url: str, token: str) -> httpx.Client:
+ACTING_ADMIN_OPTION = typer.Option(
+    None,
+    "--acting-admin",
+    envvar="AGENTIC_AUTH_ACTING_ADMIN",
+    help="'<issuer>|<subject>|<display name>' of the person this decision is made for",
+)
+
+
+def _client(base_url: str, token: str, acting_admin: str | None = None) -> httpx.Client:
+    headers = {"Authorization": f"Bearer {token}"}
+    if acting_admin:
+        headers["Agentic-Auth-Acting-Admin"] = acting_admin
     return httpx.Client(
         base_url=base_url.rstrip("/"),
-        headers={"Authorization": f"Bearer {token}"},
+        headers=headers,
         timeout=httpx.Timeout(30.0),
     )
 
@@ -104,9 +115,13 @@ def ratify(
     base_url: str = typer.Option("http://localhost:8000", "--url"),
     token: str = typer.Option(..., "--token", envvar="AGENTIC_AUTH_ADMIN_TOKEN"),
     document: Path | None = typer.Option(None, "--doc", help="An edited proposal to pin"),
+    note: str | None = typer.Option(None, "--note", help="Why, kept with the decision"),
+    acting_admin: str | None = ACTING_ADMIN_OPTION,
 ) -> None:
     """Pin a proposal as the agent's manifest. This is the human decision (FR-037)."""
     body: dict = {"run_id": run_id}
+    if note:
+        body["note"] = note
     if document is not None:
         edited = json.loads(document.read_text())
         added = added_by_administrator(edited)
@@ -117,7 +132,7 @@ def ratify(
             rprint(json.dumps({k: v for k, v in added.items() if v}, indent=2))
         body["doc"] = edited
 
-    with _client(base_url, token) as client:
+    with _client(base_url, token, acting_admin) as client:
         response = client.post(f"/v1/agents/{agent_id}/proposed-manifest/ratify", json=body)
     if response.status_code != 201:
         rprint(f"[red]not ratified:[/red] {response.status_code} {response.text}")

@@ -12,11 +12,12 @@ session can pin it, and no decision can resolve against it. That is asserted dir
 from __future__ import annotations
 
 import uuid
+from typing import Any, Literal
 
 from fastapi import APIRouter, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agentic_auth.api.deps import AdminDep, SessionDep
+from agentic_auth.api.deps import ActingAdminDep, AdminDep, SessionDep
 from agentic_auth.api.service_deps import SandboxServiceDep
 from agentic_auth.config import get_settings
 from agentic_auth.errors import NotFoundError
@@ -136,15 +137,34 @@ async def read_proposal(
         raise NotFoundError("no completed sandbox run for this agent")
 
     row = await sandbox.propose(db, run, agent_name=agent.name)
+    return proposal_read(row, agent_id=agent_id, run_id=run.id)
+
+
+def proposal_status(row: Any) -> Literal["proposed", "ratified", "rejected"]:
+    if getattr(row, "rejected_at", None) is not None:
+        return "rejected"
+    if row.ratified_at is not None:
+        return "ratified"
+    return "proposed"
+
+
+def proposal_read(row: Any, *, agent_id: uuid.UUID, run_id: uuid.UUID) -> ProposedManifestRead:
     return ProposedManifestRead(
         manifest_id=row.id,
         agent_id=agent_id,
-        run_id=run.id,
-        status="proposed",
+        run_id=run_id,
+        status=proposal_status(row),
         doc=row.doc,
         covers_no_behaviour=bool(
             (row.doc.get("x-proposal") or {}).get("covers_no_behaviour", False)
         ),
+        ratified_by=row.ratified_by,
+        ratified_by_subject=row.ratified_by_subject,
+        ratified_at=row.ratified_at,
+        rejected_by=getattr(row, "rejected_by", None),
+        rejected_by_subject=getattr(row, "rejected_by_subject", None),
+        rejected_at=getattr(row, "rejected_at", None),
+        decision_note=row.decision_note,
     )
 
 
@@ -154,6 +174,7 @@ async def ratify_proposal(
     body: RatifyRequest,
     db: SessionDep,
     sandbox: SandboxServiceDep,
+    acting: ActingAdminDep,
 ) -> dict:
     """The human act that makes a proposal real (FR-037).
 
@@ -168,7 +189,8 @@ async def ratify_proposal(
         db,
         run_id=body.run_id,
         agent_id=agent_id,
-        approved_by="admin",
+        acting=acting,
+        note=body.note,
         document=body.doc,
     )
     return {
@@ -177,5 +199,7 @@ async def ratify_proposal(
         "version": row.version,
         "status": row.status,
         "ratified_by": row.ratified_by,
+        "ratified_by_subject": row.ratified_by_subject,
         "ratified_at": row.ratified_at.isoformat() if row.ratified_at else None,
+        "note": row.decision_note,
     }

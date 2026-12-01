@@ -40,6 +40,9 @@ def _params(**values: Any) -> dict[str, Any]:
     return {k: v for k, v in values.items() if v is not None}
 
 
+ACTING_ADMIN_HEADER = "Agentic-Auth-Acting-Admin"
+
+
 @dataclass(frozen=True)
 class Transport:
     """One HTTP conversation with the control plane, shared by every plane."""
@@ -57,8 +60,11 @@ class Transport:
         json: Any = None,
         params: dict[str, Any] | None = None,
         expect: tuple[int, ...] = (200,),
+        extra_headers: dict[str, str] | None = None,
     ) -> Any:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
+        if extra_headers:
+            headers.update(extra_headers)
         try:
             response = await self.client.request(
                 method,
@@ -144,9 +150,40 @@ class AdminPlane:
     agent's: nothing on the hop path uses it.
     """
 
-    def __init__(self, transport: Transport, token: str | None) -> None:
+    def __init__(
+        self, transport: Transport, token: str | None, acting_admin: str | None = None
+    ) -> None:
         self._t = transport
         self._token = token
+        # 0.5.0: who admin writes are made for. Sent only on decisions and revocation.
+        self._acting = {ACTING_ADMIN_HEADER: acting_admin} if acting_admin else None
+
+    # -- cold-start decisions (0.5.0) -------------------------------------------
+
+    async def ratify_proposal(
+        self,
+        agent_id: str,
+        run_id: str,
+        *,
+        note: str | None = None,
+        doc: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Pin a cold-start proposal as the agent's manifest. A second decision on the same
+        proposal raises with the control plane's ``proposal_already_decided`` refusal."""
+        body: dict[str, Any] = {"run_id": run_id}
+        if note is not None:
+            body["note"] = note
+        if doc is not None:
+            body["doc"] = doc
+        result: dict[str, Any] = await self._t.json(
+            "POST",
+            f"/v1/agents/{agent_id}/proposed-manifest/ratify",
+            token=self._token,
+            json=body,
+            expect=(201,),
+            extra_headers=self._acting,
+        )
+        return result
 
     # -- registration ----------------------------------------------------------
 
