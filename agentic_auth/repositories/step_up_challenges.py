@@ -1,4 +1,4 @@
-"""``step_up_challenges`` reads and the one write (feature 013, OSS-5b)."""
+"""``step_up_challenges`` reads and the one write (feature 013)."""
 
 from __future__ import annotations
 

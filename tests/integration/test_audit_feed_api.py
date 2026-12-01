@@ -1,4 +1,4 @@
-"""``GET /v1/audit/decisions/feed`` (feature 013, OSS-3)."""
+"""``GET /v1/audit/decisions/feed`` (feature 013)."""
 
 from __future__ import annotations
 

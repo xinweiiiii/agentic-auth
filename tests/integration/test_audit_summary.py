@@ -1,4 +1,4 @@
-"""Decision and denial counts for a window (feature 013, OSS-7, US5)."""
+"""Decision and denial counts for a window (feature 013, US5)."""
 
 from __future__ import annotations
 

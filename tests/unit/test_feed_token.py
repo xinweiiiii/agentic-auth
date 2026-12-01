@@ -1,4 +1,4 @@
-"""Feed positions: opaque, round-trippable, ordered by (txid, seq) (feature 013, OSS-3)."""
+"""Feed positions: opaque, round-trippable, ordered by (txid, seq) (feature 013)."""
 
 from __future__ import annotations
 

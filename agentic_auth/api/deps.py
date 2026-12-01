@@ -182,7 +182,7 @@ async def acting_admin(
     authorization: Annotated[str | None, Header()] = None,
     acting: Annotated[str | None, Header(alias="Agentic-Auth-Acting-Admin")] = None,
 ) -> ActingAdmin | None:
-    """The person an admin write is made for, or ``None`` (feature 013, OSS-2).
+    """The person an admin write is made for, or ``None`` (feature 013).
 
     Honoured only with the admin token. With any other credential the header is ignored and
     never recorded as the actor; the attempt is logged (without its value) and counted. A

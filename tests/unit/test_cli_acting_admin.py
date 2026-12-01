@@ -1,4 +1,4 @@
-"""The CLI sends the acting person on admin decisions (feature 013, OSS-2)."""
+"""The CLI sends the acting person on admin decisions (feature 013)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""``GET /v1/proposed-manifests`` — every cold-start proposal across agents (0.5.0, OSS-5).
+"""``GET /v1/proposed-manifests`` — every cold-start proposal across agents (0.5.0).
 
 Read-only, so the audit-reader token is enough: reviewing the queue should not need the
 credential that decides it.

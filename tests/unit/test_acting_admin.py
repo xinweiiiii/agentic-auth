@@ -1,4 +1,4 @@
-"""The acting-person value on admin writes (feature 013, OSS-2)."""
+"""The acting-person value on admin writes (feature 013)."""
 
 from __future__ import annotations
 

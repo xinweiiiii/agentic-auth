@@ -1,4 +1,4 @@
-"""Admin writes name the person who made them (feature 013, OSS-2, US1)."""
+"""Admin writes name the person who made them (feature 013, US1)."""
 
 from __future__ import annotations
 

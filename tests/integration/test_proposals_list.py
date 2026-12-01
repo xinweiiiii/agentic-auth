@@ -1,4 +1,4 @@
-"""Every proposal across agents, by status (feature 013, OSS-5, US3)."""
+"""Every proposal across agents, by status (feature 013, US3)."""
 
 from __future__ import annotations
 

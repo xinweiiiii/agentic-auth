@@ -335,7 +335,7 @@ async def test_s12_reconciliation_rejects_with_a_diff(request, deployment) -> No
 
 
 async def test_s13_admin_actions_name_the_acting_person(request, deployment) -> None:
-    """0.5.0 (OSS-2): an admin write made for a named person records that person, and an
+    """0.5.0: an admin write made for a named person records that person, and an
     unnamed one still records ``admin``, the same on both deployments."""
     from agentic_auth.sdk import AgenticAuthClient
 
@@ -364,7 +364,7 @@ async def test_s13_admin_actions_name_the_acting_person(request, deployment) -> 
 
 
 async def test_s14_the_feed_reads_forward_and_resumes(request, deployment) -> None:
-    """0.5.0 (OSS-3): the forward feed returns every decision oldest first, and resuming from a
+    """0.5.0: the forward feed returns every decision oldest first, and resuming from a
     position returns exactly what came after it, the same on both deployments."""
     t = _t(request, deployment)
     await deployment.register(chain_docs())
@@ -392,7 +392,7 @@ async def test_s14_the_feed_reads_forward_and_resumes(request, deployment) -> No
 
 
 async def test_s15_step_up_challenges_are_listed_never_exposed(request, deployment) -> None:
-    """0.5.0 (OSS-5b): a raised challenge is listed as pending, then as approved once the human
+    """0.5.0: a raised challenge is listed as pending, then as approved once the human
     answers it, and the listing never carries the challenge id. Same on both deployments."""
     t = _t(request, deployment)
     deployment.flags(
@@ -424,7 +424,7 @@ async def test_s15_step_up_challenges_are_listed_never_exposed(request, deployme
 
 
 async def test_s16_audit_filters_and_summary(request, deployment) -> None:
-    """0.5.0 (OSS-6, OSS-7): filters by target, data class and policy version, and the summary
+    """0.5.0: filters by target, data class and policy version, and the summary
     counts, agree between deployments."""
     from datetime import UTC, datetime, timedelta
 

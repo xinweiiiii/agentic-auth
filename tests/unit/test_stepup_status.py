@@ -1,4 +1,4 @@
-"""How a challenge's status is derived (feature 013, OSS-5b)."""
+"""How a challenge's status is derived (feature 013)."""
 
 from __future__ import annotations
 
