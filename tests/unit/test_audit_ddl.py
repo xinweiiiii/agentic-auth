@@ -137,3 +137,26 @@ def test_imported_audit_trigger_sql_matches_the_migration() -> None:
         _migration_0007().IMPORTED_AUDIT_APPEND_ONLY_SQL
         == imported_audit.IMPORTED_AUDIT_APPEND_ONLY_SQL
     )
+
+
+# -- 0.5.0: step_up_challenges is append-only the same way ---------------------
+
+
+def _migration_0012() -> ModuleType:
+    return _load(
+        MIGRATION_0005.parent / "0012_step_up_challenges.py", "migration_0012_step_up_challenges"
+    )
+
+
+def test_step_up_challenges_trigger_sql_matches_the_migration() -> None:
+    from agentic_auth.models import step_up_challenge
+
+    migration = _migration_0012()
+    assert (
+        migration.STEP_UP_CHALLENGES_APPEND_ONLY_SQL
+        == step_up_challenge.STEP_UP_CHALLENGES_APPEND_ONLY_SQL
+    )
+    assert migration.WRITER_GRANTS_SQL_0012 == step_up_challenge.WRITER_GRANTS_SQL_0012
+    assert migration.WRITER_GRANTS_SQL_0012 == (
+        "GRANT SELECT, INSERT ON step_up_challenges TO agentic_auth_writer",
+    )

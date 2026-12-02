@@ -53,7 +53,8 @@ get_settings.cache_clear()
 ADMIN_TOKEN = "test-admin-token"
 _TABLES = (
     "agents, manifests, compiled_policies, reconciliation_reports, sessions, audit_decisions, "
-    "trust_anchors, transaction_tokens, step_up_grants, sandbox_runs, imported_audit"
+    "trust_anchors, transaction_tokens, step_up_grants, step_up_challenges, sandbox_runs, "
+    "imported_audit"
 )
 
 
@@ -82,6 +83,7 @@ async def writer_engine(_engine) -> AsyncIterator:
     from sqlalchemy.engine import make_url
 
     from agentic_auth.models.audit_decision import WRITER_GRANTS_SQL, WRITER_ROLE_SQL
+    from agentic_auth.models.step_up_challenge import WRITER_GRANTS_SQL_0012
     from agentic_auth.models.step_up_grant import WRITER_GRANTS_SQL_0005
     from agentic_auth.models.transaction_token import WRITER_GRANTS_SQL_0004
 
@@ -95,7 +97,12 @@ async def writer_engine(_engine) -> AsyncIterator:
                 "END IF; END $$"
             )
         )
-        for statement in (*WRITER_GRANTS_SQL, *WRITER_GRANTS_SQL_0004, *WRITER_GRANTS_SQL_0005):
+        for statement in (
+            *WRITER_GRANTS_SQL,
+            *WRITER_GRANTS_SQL_0004,
+            *WRITER_GRANTS_SQL_0005,
+            *WRITER_GRANTS_SQL_0012,
+        ):
             await conn.execute(text(statement))
 
     url = make_url(get_settings().database_url).set(username="agentic_auth_app", password="app")

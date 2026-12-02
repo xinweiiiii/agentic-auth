@@ -5,7 +5,7 @@ The migrations are not shipped in the wheel, so the revision is recorded here.
 moving with it. A store created at a different revision is refused rather than half-read.
 """
 
-SCHEMA_REVISION = "0008_mcp_oauth_baseline"
+SCHEMA_REVISION = "0013_audit_filter_indexes"
 
 # Revisions an older store may be at that differ from SCHEMA_REVISION only by new tables, so
 # opening one creates the missing tables and moves it forward. Anything not listed here is
@@ -13,6 +13,7 @@ SCHEMA_REVISION = "0008_mcp_oauth_baseline"
 # additive for the embedded store.
 #
 # Empty since 0008: it adds columns to sessions and audit_decisions, which creating missing
-# tables cannot do, so a 0.2.0 or 0.3.0 store is refused and must be re-created. This is the
+# tables cannot do, so a 0.2.0 or 0.3.0 store is refused and must be re-created. 0.5.0's
+# migrations add columns too, so a 0.4.0 store is refused the same way. This is the
 # embedded-only exception listed in feature 011's spec (FR-019); server deployments migrate.
 ADDITIVE_FROM: frozenset[str] = frozenset()

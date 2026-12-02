@@ -35,6 +35,12 @@ class TrustAnchor(UUIDPrimaryKey, TimestampCreated, Base):
     __table_args__ = (
         UniqueConstraint("agent_id", "version", name="uq_trust_anchors_agent_version"),
         CheckConstraint("version >= 1", name="ck_trust_anchors_version_positive"),
+        # 0.5.0. Who revoked can only be recorded for a revoked anchor. Pre-0.5 revocations
+        # keep it NULL rather than a guessed "admin".
+        CheckConstraint(
+            "revoked_by IS NULL OR revoked_at IS NOT NULL",
+            name="ck_trust_anchors_revoker_iff_revoked",
+        ),
         Index("ix_trust_anchors_revoked_at", "revoked_at"),
         Index(
             "uq_trust_anchors_one_current",
@@ -57,3 +63,6 @@ class TrustAnchor(UUIDPrimaryKey, TimestampCreated, Base):
     revoked_at: Mapped[datetime | None] = mapped_column(TZDateTime, nullable=True)
     # Operator note from POST /v1/agents/{id}/revoke.
     revoke_reason: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    # 0.5.0: display name (or "admin") and issuer|subject of whoever revoked.
+    revoked_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    revoked_by_subject: Mapped[str | None] = mapped_column(String(512), nullable=True)

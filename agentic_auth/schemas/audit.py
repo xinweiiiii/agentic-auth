@@ -142,6 +142,10 @@ class AuditDecisionFilter(BaseModel):
     # only as a live counter.
     guarantee_level: Guarantee | None = None
     step_up_ref: uuid.UUID | None = None
+    # 0.5.0 (feature 013). Exact matches.
+    target: str | None = Field(default=None, max_length=512)
+    data_class: str | None = Field(default=None, max_length=128)
+    policy_version: int | None = Field(default=None, ge=1)
 
     @field_validator("since", "until")
     @classmethod
@@ -186,6 +190,10 @@ class AuditDecisionListItem(BaseModel):
     # Additive. `embedded` marks a decision made by an in-process control plane, which is
     # for development and testing only (agentic_auth.embedded).
     deployment: Literal["server", "embedded"] = "server"
+    # 0.5.0 (feature 013). ``seq``: unique, never changing, increasing with insertion order.
+    # ``feed_position``: an opaque token to resume ``GET /v1/audit/decisions/feed`` from.
+    seq: int | None = None
+    feed_position: str | None = None
 
     @field_validator("guarantee_level", mode="before")
     @classmethod
@@ -205,8 +213,64 @@ class AuditPageInfo(BaseModel):
     as_of_seq: int | None
 
 
+class AuditFeedPageInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limit: int
+    # Resume from here. The last row's feed_position, or the requested position (resolved to
+    # a token for ``now``) when the page is empty.
+    next_after: str
+    # Fewer than ``limit`` eligible rows: the reader has everything visible so far.
+    caught_up: bool
+
+
+class AuditFeedPage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    data: list[AuditDecisionListItem]
+    page: AuditFeedPageInfo
+
+
 class AuditDecisionPage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     data: list[AuditDecisionListItem]
     page: AuditPageInfo
+
+
+SUMMARY_MAX_WINDOW_DAYS = 90
+
+
+class AuditSummaryQuery(BaseModel):
+    """``GET /v1/audit/summary``: a bounded, explicit window. Both ends are required so a
+    summary always says exactly what it counted."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    since: datetime
+    until: datetime
+
+    @field_validator("since", "until")
+    @classmethod
+    def _timezone_aware(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise ValueError("must include a timezone")
+        return value
+
+    @model_validator(mode="after")
+    def _bounded(self) -> AuditSummaryQuery:
+        if self.since >= self.until:
+            raise ValueError("since must be before until")
+        if (self.until - self.since).total_seconds() > SUMMARY_MAX_WINDOW_DAYS * 86400:
+            raise ValueError(f"the window can be at most {SUMMARY_MAX_WINDOW_DAYS} days")
+        return self
+
+
+class AuditSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    since: datetime
+    until: datetime
+    decisions: int
+    denials: int
+    by_deny_reason: dict[str, int]

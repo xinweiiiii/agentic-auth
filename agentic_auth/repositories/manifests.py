@@ -7,14 +7,15 @@ exposes no update or delete.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agentic_auth.models import Manifest
-from agentic_auth.models.manifest import STATUS_PROPOSED
+from agentic_auth.models.manifest import PROPOSAL_STATUSES, STATUS_DECLINED, STATUS_PROPOSED
 
 
 async def _next_version(session: AsyncSession, agent_id: uuid.UUID) -> int:
@@ -70,10 +71,12 @@ async def get_version(session: AsyncSession, agent_id: uuid.UUID, version: int) 
 
 
 async def get_latest(session: AsyncSession, agent_id: uuid.UUID) -> Manifest | None:
+    """The agent's newest manifest row. A declined proposal (0.5.0) is skipped: it never
+    became the agent's manifest and must not look like the latest one."""
     return (
         await session.execute(
             select(Manifest)
-            .where(Manifest.agent_id == agent_id)
+            .where(Manifest.agent_id == agent_id, Manifest.status != STATUS_DECLINED)
             .order_by(Manifest.version.desc())
             .limit(1)
         )
@@ -101,7 +104,7 @@ async def latest_resolvable(session: AsyncSession, agent_id: uuid.UUID) -> Manif
     return (
         await session.execute(
             select(Manifest)
-            .where(Manifest.agent_id == agent_id, Manifest.status != STATUS_PROPOSED)
+            .where(Manifest.agent_id == agent_id, Manifest.status.not_in(PROPOSAL_STATUSES))
             .order_by(Manifest.version.desc())
             .limit(1)
         )
@@ -127,6 +130,37 @@ async def proposed_from_run(session: AsyncSession, run_id: uuid.UUID) -> Manifes
     ).scalar_one_or_none()
 
 
+async def decide_proposal(
+    session: AsyncSession,
+    *,
+    run_id: uuid.UUID,
+    agent_id: uuid.UUID,
+    values: dict[str, Any],
+) -> Manifest | None:
+    """Move a pending proposal to its end state, atomically (feature 013, FR-018).
+
+    One conditional ``UPDATE ... WHERE status = 'proposed' RETURNING``: two decisions that
+    arrive together cannot both pass a check-then-write, because only one of them finds the
+    row still pending. Returns the decided row, or ``None`` when it was no longer pending (or
+    does not exist); the caller re-reads to say who decided it.
+    """
+    stmt = (
+        update(Manifest)
+        .where(
+            Manifest.proposed_from_run_id == run_id,
+            Manifest.agent_id == agent_id,
+            Manifest.status == STATUS_PROPOSED,
+        )
+        .values(**values)
+        .returning(Manifest)
+        .execution_options(synchronize_session=False)
+    )
+    row = (await session.execute(stmt)).scalar_one_or_none()
+    if row is not None:
+        await session.refresh(row)
+    return row
+
+
 async def all_reconciled(session: AsyncSession) -> list[Manifest]:
     """Latest reconciled manifest for every agent (input to DAG compilation).
 
@@ -147,3 +181,37 @@ async def all_reconciled(session: AsyncSession) -> list[Manifest]:
         sub, (Manifest.agent_id == sub.c.agent_id) & (Manifest.version == sub.c.v)
     )
     return list((await session.execute(stmt)).scalars().all())
+
+
+PROPOSAL_FILTERS = {
+    "proposed": Manifest.status == STATUS_PROPOSED,
+    "ratified": Manifest.ratified_at.is_not(None),
+    "rejected": Manifest.rejected_at.is_not(None),
+}
+
+
+async def list_proposals(
+    session: AsyncSession,
+    *,
+    status: str,
+    before: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[tuple[Manifest, str]]:
+    """Cold-start proposals across every agent, newest first, keyset on ``(created_at, id)``
+    (feature 013). ``status`` is ``proposed``, ``ratified``, ``rejected`` or ``any``.
+    Hand-written manifests (no run) never appear. Returns ``limit + 1`` rows at most so the
+    caller can tell whether there is another page."""
+    from agentic_auth.models import Agent
+
+    stmt = (
+        select(Manifest, Agent.name)
+        .join(Agent, Agent.id == Manifest.agent_id)
+        .where(Manifest.proposed_from_run_id.is_not(None))
+        .order_by(Manifest.created_at.desc(), Manifest.id.desc())
+        .limit(limit + 1)
+    )
+    if status != "any":
+        stmt = stmt.where(PROPOSAL_FILTERS[status])
+    if before is not None:
+        stmt = stmt.where(tuple_(Manifest.created_at, Manifest.id) < tuple_(*before))
+    return [(row, name) for row, name in (await session.execute(stmt)).all()]

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MIN_RUN_DEADLINE = 10
 MAX_RUN_DEADLINE = 3600
@@ -93,7 +93,8 @@ class ProposedManifestRead(BaseModel):
     manifest_id: uuid.UUID
     agent_id: uuid.UUID
     run_id: uuid.UUID
-    status: Literal["proposed"]
+    # "proposed" until decided (the only value before 0.5.0), then how it was decided.
+    status: Literal["proposed", "ratified", "rejected"]
     doc: dict[str, Any]
     covers_no_behaviour: bool = Field(
         description=(
@@ -102,6 +103,14 @@ class ProposedManifestRead(BaseModel):
             "nothing' are the same document and completely different facts (FR-041)."
         )
     )
+    # 0.5.0. Who decided, when, and why; all null while the proposal is pending.
+    ratified_by: str | None = None
+    ratified_by_subject: str | None = None
+    ratified_at: datetime | None = None
+    rejected_by: str | None = None
+    rejected_by_subject: str | None = None
+    rejected_at: datetime | None = None
+    decision_note: str | None = None
 
 
 class RatifyRequest(BaseModel):
@@ -131,3 +140,66 @@ __all__ = [
     "SandboxRunRead",
     "SandboxStart",
 ]
+
+
+class RejectRequest(BaseModel):
+    """Turn a proposal down (0.5.0). The note is required: a refusal with no reason is no use
+    to whoever has to fix the agent or run the sandbox again."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    run_id: uuid.UUID
+    note: str = Field(min_length=1, max_length=1024)
+
+    @field_validator("note")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("a note is required to reject a proposal")
+        return value
+
+
+class RejectOutcome(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    manifest_id: uuid.UUID
+    agent_id: uuid.UUID
+    run_id: uuid.UUID
+    version: int
+    status: Literal["rejected"]
+    rejected_by: str
+    rejected_by_subject: str | None
+    rejected_at: datetime
+    note: str
+
+
+class ProposalListItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    manifest_id: uuid.UUID
+    agent_id: uuid.UUID
+    agent_name: str
+    run_id: uuid.UUID
+    version: int
+    status: Literal["proposed", "ratified", "rejected"]
+    covers_no_behaviour: bool
+    created_at: datetime
+    decided_by: str | None
+    decided_by_subject: str | None
+    decided_at: datetime | None
+    note: str | None
+
+
+class ProposalPageInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    next_cursor: str | None
+    limit: int
+
+
+class ProposalPage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    data: list[ProposalListItem]
+    page: ProposalPageInfo

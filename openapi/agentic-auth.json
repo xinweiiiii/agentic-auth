@@ -241,7 +241,8 @@
                 "enum": [
                   "reconciled",
                   "needs_review",
-                  "rejected"
+                  "rejected",
+                  "proposed"
                 ],
                 "type": "string"
               },
@@ -366,6 +367,17 @@
             "title": "Enforced",
             "type": "boolean"
           },
+          "feed_position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feed Position"
+          },
           "guarantee_level": {
             "$ref": "#/components/schemas/Guarantee",
             "default": "full"
@@ -395,6 +407,17 @@
             "default": false,
             "title": "Privileged",
             "type": "boolean"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq"
           },
           "session_id": {
             "format": "uuid",
@@ -507,6 +530,51 @@
         "title": "AuditDecisionPage",
         "type": "object"
       },
+      "AuditFeedPage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AuditDecisionListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/AuditFeedPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "title": "AuditFeedPage",
+        "type": "object"
+      },
+      "AuditFeedPageInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "caught_up": {
+            "title": "Caught Up",
+            "type": "boolean"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_after": {
+            "title": "Next After",
+            "type": "string"
+          }
+        },
+        "required": [
+          "limit",
+          "next_after",
+          "caught_up"
+        ],
+        "title": "AuditFeedPageInfo",
+        "type": "object"
+      },
       "AuditPageInfo": {
         "additionalProperties": false,
         "properties": {
@@ -543,6 +611,45 @@
           "as_of_seq"
         ],
         "title": "AuditPageInfo",
+        "type": "object"
+      },
+      "AuditSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "by_deny_reason": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Deny Reason",
+            "type": "object"
+          },
+          "decisions": {
+            "title": "Decisions",
+            "type": "integer"
+          },
+          "denials": {
+            "title": "Denials",
+            "type": "integer"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "decisions",
+          "denials",
+          "by_deny_reason"
+        ],
+        "title": "AuditSummary",
         "type": "object"
       },
       "AuthorizeDecision": {
@@ -1677,6 +1784,160 @@
         "title": "PrincipalSource",
         "type": "string"
       },
+      "ProposalListItem": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "format": "uuid",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "agent_name": {
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "covers_no_behaviour": {
+            "title": "Covers No Behaviour",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_by_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Subject"
+          },
+          "manifest_id": {
+            "format": "uuid",
+            "title": "Manifest Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "ratified",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "manifest_id",
+          "agent_id",
+          "agent_name",
+          "run_id",
+          "version",
+          "status",
+          "covers_no_behaviour",
+          "created_at",
+          "decided_by",
+          "decided_by_subject",
+          "decided_at",
+          "note"
+        ],
+        "title": "ProposalListItem",
+        "type": "object"
+      },
+      "ProposalPage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/ProposalPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "title": "ProposalPage",
+        "type": "object"
+      },
+      "ProposalPageInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "limit"
+        ],
+        "title": "ProposalPageInfo",
+        "type": "object"
+      },
       "ProposedManifestRead": {
         "additionalProperties": false,
         "properties": {
@@ -1690,6 +1951,17 @@
             "title": "Covers No Behaviour",
             "type": "boolean"
           },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Note"
+          },
           "doc": {
             "additionalProperties": true,
             "title": "Doc",
@@ -1700,13 +1972,85 @@
             "title": "Manifest Id",
             "type": "string"
           },
+          "ratified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratified At"
+          },
+          "ratified_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratified By"
+          },
+          "ratified_by_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratified By Subject"
+          },
+          "rejected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected At"
+          },
+          "rejected_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected By"
+          },
+          "rejected_by_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected By Subject"
+          },
           "run_id": {
             "format": "uuid",
             "title": "Run Id",
             "type": "string"
           },
           "status": {
-            "const": "proposed",
+            "enum": [
+              "proposed",
+              "ratified",
+              "rejected"
+            ],
             "title": "Status",
             "type": "string"
           }
@@ -1798,6 +2142,95 @@
         "title": "ReconciliationReport",
         "type": "object"
       },
+      "RejectOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "format": "uuid",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "manifest_id": {
+            "format": "uuid",
+            "title": "Manifest Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "rejected_at": {
+            "format": "date-time",
+            "title": "Rejected At",
+            "type": "string"
+          },
+          "rejected_by": {
+            "title": "Rejected By",
+            "type": "string"
+          },
+          "rejected_by_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected By Subject"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "rejected",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "manifest_id",
+          "agent_id",
+          "run_id",
+          "version",
+          "status",
+          "rejected_by",
+          "rejected_by_subject",
+          "rejected_at",
+          "note"
+        ],
+        "title": "RejectOutcome",
+        "type": "object"
+      },
+      "RejectRequest": {
+        "additionalProperties": false,
+        "description": "Turn a proposal down (0.5.0). The note is required: a refusal with no reason is no use\nto whoever has to fix the agent or run the sandbox again.",
+        "properties": {
+          "note": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "note"
+        ],
+        "title": "RejectRequest",
+        "type": "object"
+      },
       "RevocationItem": {
         "additionalProperties": false,
         "properties": {
@@ -1883,6 +2316,28 @@
             "format": "date-time",
             "title": "Revoked At",
             "type": "string"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By"
+          },
+          "revoked_by_subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By Subject"
           },
           "status": {
             "const": "revoked",
@@ -2253,6 +2708,123 @@
         "title": "StepUpChallenge",
         "type": "object"
       },
+      "StepUpChallengeListItem": {
+        "additionalProperties": false,
+        "description": "A step-up challenge as operators may see it (0.5.0). Never the challenge id or anything\nderived from it: that id completes the challenge.",
+        "properties": {
+          "blocked_action_id": {
+            "format": "uuid",
+            "title": "Blocked Action Id",
+            "type": "string"
+          },
+          "blocked_hop": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Hop"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "requested_scope": {
+            "title": "Requested Scope",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "blocked_action_id",
+          "blocked_hop",
+          "requested_scope",
+          "target",
+          "reason",
+          "status",
+          "created_at",
+          "expires_at",
+          "decided_by",
+          "decided_at"
+        ],
+        "title": "StepUpChallengeListItem",
+        "type": "object"
+      },
       "StepUpComplete": {
         "additionalProperties": false,
         "properties": {
@@ -2361,6 +2933,53 @@
           "approved"
         ],
         "title": "StepUpGrantRead",
+        "type": "object"
+      },
+      "StepUpListPage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/StepUpChallengeListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/StepUpListPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "title": "StepUpListPage",
+        "type": "object"
+      },
+      "StepUpListPageInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "limit"
+        ],
+        "title": "StepUpListPageInfo",
         "type": "object"
       },
       "StepUpRequest": {
@@ -2671,7 +3290,7 @@
   },
   "info": {
     "title": "Agentic Authorization SDK \u2014 Control Plane",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "x-generated-from": "agentic_auth.main.create_app().openapi()"
   },
   "openapi": "3.1.0",
@@ -3507,6 +4126,22 @@
               ],
               "title": "Authorization"
             }
+          },
+          {
+            "in": "header",
+            "name": "Agentic-Auth-Acting-Admin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agentic-Auth-Acting-Admin"
+            }
           }
         ],
         "requestBody": {
@@ -3549,6 +4184,97 @@
           }
         ],
         "summary": "Ratify Proposal",
+        "tags": [
+          "cold-start"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/proposed-manifest/reject": {
+      "post": {
+        "description": "Turn a proposal down, with a note saying why (0.5.0). It never becomes a manifest; the\nagent keeps whatever it had, and a new sandbox run can propose again.",
+        "operationId": "reject_proposal_v1_agents__agent_id__proposed_manifest_reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Agentic-Auth-Acting-Admin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agentic-Auth-Acting-Admin"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
+        "summary": "Reject Proposal",
         "tags": [
           "cold-start"
         ]
@@ -3647,6 +4373,22 @@
                 }
               ],
               "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Agentic-Auth-Acting-Admin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agentic-Auth-Acting-Admin"
             }
           }
         ],
@@ -4158,6 +4900,54 @@
           },
           {
             "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            }
+          },
+          {
+            "in": "query",
+            "name": "data_class",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Data Class"
+            }
+          },
+          {
+            "in": "query",
+            "name": "policy_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Policy Version"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -4232,6 +5022,390 @@
           }
         ],
         "summary": "List Decisions",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/v1/audit/decisions/feed": {
+      "get": {
+        "description": "The decision log read forward, oldest first, without ever skipping a row.\n\n``after`` is ``start`` (the default: the beginning of history), ``now`` (the current head,\nso the next call returns only what is new), or the ``next_after`` / ``feed_position`` from\na previous read. A row appears only once every transaction older than it has finished, so\nresuming from the last position you saw never misses a row that committed late. Poll again\nwhen ``caught_up`` is true.",
+        "operationId": "decisions_feed_v1_audit_decisions_feed_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deny_reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Deny Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "enforced",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enforced"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "in": "query",
+            "name": "taint",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taint"
+            }
+          },
+          {
+            "in": "query",
+            "name": "privileged",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Privileged"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            }
+          },
+          {
+            "in": "query",
+            "name": "data_class",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Data Class"
+            }
+          },
+          {
+            "in": "query",
+            "name": "policy_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Policy Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditFeedPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
+        "summary": "Decisions Feed",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/v1/audit/summary": {
+      "get": {
+        "description": "How many decisions, how many denials, and denials by reason, for ``since <= ts < until``\n(at most 90 days). Counted by the database, not by paging through rows.",
+        "operationId": "summary_v1_audit_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
+        "summary": "Summary",
         "tags": [
           "audit"
         ]
@@ -4369,6 +5543,125 @@
       }
     },
     "/v1/consent/step-up": {
+      "get": {
+        "description": "Step-up challenges by status, newest first (0.5.0). Read-only: there is deliberately no\noperator route that approves, declines or expires one; only the consenting human decides,\nthrough ``/v1/consent/step-up/complete``. The challenge id is never included.",
+        "operationId": "list_challenges_v1_consent_step_up_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "approved",
+                "declined",
+                "expired",
+                "any"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepUpListPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
+        "summary": "List Challenges",
+        "tags": [
+          "step-up"
+        ]
+      },
       "post": {
         "description": "Ask the human whether to widen this session by the data class that was refused.\n\nThe session's pinned policy is loaded here so the ceiling can be checked before a\nhuman is ever asked: a widening that could not be granted should fail now, not after\nsomeone approves it.",
         "operationId": "raise_challenge_v1_consent_step_up_post",
@@ -4959,6 +6252,109 @@
         "summary": "Read Manifest",
         "tags": [
           "manifests"
+        ]
+      }
+    },
+    "/v1/proposed-manifests": {
+      "get": {
+        "description": "Cold-start proposals across every agent, newest first. ``status`` defaults to the ones\nstill waiting for a decision.",
+        "operationId": "list_proposals_v1_proposed_manifests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "proposed",
+              "enum": [
+                "proposed",
+                "ratified",
+                "rejected",
+                "any"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
+        "summary": "List Proposals",
+        "tags": [
+          "cold-start"
         ]
       }
     },

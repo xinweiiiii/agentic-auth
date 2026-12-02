@@ -16,6 +16,22 @@ authorization, token exchange, and the audit chain — and nothing else changes.
 | `ADMIN_TOKEN` | `dev-admin-token` | Full-trust credential for every control-plane write. **Replace before any shared deployment.** |
 | `DISCOVERY_TIMEOUT_SECONDS` | `5` | RFC 9728 capability discovery. |
 
+### The audit feed
+
+`GET /v1/audit/decisions/feed` (and `agentic-auth audit tail`) serves a row only once every
+transaction older than it has finished, which is what makes it gap-free. Two consequences for
+operators:
+
+- **PostgreSQL 13 or later.** The control plane refuses to start on an older server, and
+  migration 0010 refuses to run.
+- **A transaction left open anywhere in the database holds the newest rows back** until it
+  ends. Set `idle_in_transaction_session_timeout` (for example `5min`) on the database so a
+  forgotten session cannot stall the feed.
+
+Migrations 0010 and 0013 build their indexes with `CREATE INDEX CONCURRENTLY`, so a large
+audit log stays writable while they run. If one is interrupted, re-run `alembic upgrade head`:
+an invalid leftover index is dropped and rebuilt.
+
 ### Which token each route takes
 
 `openapi/agentic-auth.json` states it per operation, generated from the checks each route runs:

@@ -40,6 +40,9 @@ def _params(**values: Any) -> dict[str, Any]:
     return {k: v for k, v in values.items() if v is not None}
 
 
+ACTING_ADMIN_HEADER = "Agentic-Auth-Acting-Admin"
+
+
 @dataclass(frozen=True)
 class Transport:
     """One HTTP conversation with the control plane, shared by every plane."""
@@ -57,8 +60,11 @@ class Transport:
         json: Any = None,
         params: dict[str, Any] | None = None,
         expect: tuple[int, ...] = (200,),
+        extra_headers: dict[str, str] | None = None,
     ) -> Any:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
+        if extra_headers:
+            headers.update(extra_headers)
         try:
             response = await self.client.request(
                 method,
@@ -144,9 +150,51 @@ class AdminPlane:
     agent's: nothing on the hop path uses it.
     """
 
-    def __init__(self, transport: Transport, token: str | None) -> None:
+    def __init__(
+        self, transport: Transport, token: str | None, acting_admin: str | None = None
+    ) -> None:
         self._t = transport
         self._token = token
+        # 0.5.0: who admin writes are made for. Sent only on decisions and revocation.
+        self._acting = {ACTING_ADMIN_HEADER: acting_admin} if acting_admin else None
+
+    # -- cold-start decisions (0.5.0) -------------------------------------------
+
+    async def ratify_proposal(
+        self,
+        agent_id: str,
+        run_id: str,
+        *,
+        note: str | None = None,
+        doc: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Pin a cold-start proposal as the agent's manifest. A second decision on the same
+        proposal raises with the control plane's ``proposal_already_decided`` refusal."""
+        body: dict[str, Any] = {"run_id": run_id}
+        if note is not None:
+            body["note"] = note
+        if doc is not None:
+            body["doc"] = doc
+        result: dict[str, Any] = await self._t.json(
+            "POST",
+            f"/v1/agents/{agent_id}/proposed-manifest/ratify",
+            token=self._token,
+            json=body,
+            expect=(201,),
+            extra_headers=self._acting,
+        )
+        return result
+
+    async def reject_proposal(self, agent_id: str, run_id: str, *, note: str) -> dict[str, Any]:
+        """Turn a cold-start proposal down, with the reason. It never becomes a manifest."""
+        result: dict[str, Any] = await self._t.json(
+            "POST",
+            f"/v1/agents/{agent_id}/proposed-manifest/reject",
+            token=self._token,
+            json={"run_id": run_id, "note": note},
+            extra_headers=self._acting,
+        )
+        return result
 
     # -- registration ----------------------------------------------------------
 
@@ -292,6 +340,9 @@ class AuditPlane:
         privileged: bool | None = None,
         limit: int | None = None,
         cursor: str | None = None,
+        target: str | None = None,
+        data_class: str | None = None,
+        policy_version: int | None = None,
     ) -> dict[str, Any]:
         """Filtered decision history, newest first, stable under concurrent appends.
 
@@ -315,8 +366,121 @@ class AuditPlane:
                 privileged=None if privileged is None else str(privileged).lower(),
                 limit=limit,
                 cursor=cursor,
+                target=target,
+                data_class=data_class,
+                policy_version=policy_version,
             ),
         )
+
+    async def summary(self, *, since: str, until: str) -> dict[str, Any]:
+        """Decisions, denials, and denials by reason for ``since <= ts < until`` (ISO 8601 with
+        a timezone; at most 90 days)."""
+        result: dict[str, Any] = await self._t.json(
+            "GET", "/v1/audit/summary", token=self._token, params={"since": since, "until": until}
+        )
+        return result
+
+    async def proposals(
+        self, *, status: str = "proposed", limit: int | None = None, cursor: str | None = None
+    ) -> dict[str, Any]:
+        """Cold-start proposals across every agent, newest first (``proposed``, ``ratified``,
+        ``rejected`` or ``any``). Read-only, so the audit-reader token is enough."""
+        result: dict[str, Any] = await self._t.json(
+            "GET",
+            "/v1/proposed-manifests",
+            token=self._token,
+            params=_params(status=status, limit=limit, cursor=cursor),
+        )
+        return result
+
+    async def step_ups(
+        self,
+        *,
+        status: str = "pending",
+        session_id: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> dict[str, Any]:
+        """Step-up challenges by status (``pending``, ``approved``, ``declined``, ``expired``,
+        ``any``), newest first. Read-only; never includes the challenge id."""
+        result: dict[str, Any] = await self._t.json(
+            "GET",
+            "/v1/consent/step-up",
+            token=self._token,
+            params=_params(status=status, session_id=session_id, limit=limit, cursor=cursor),
+        )
+        return result
+
+    # -- the forward feed (0.5.0) ------------------------------------------------
+
+    async def feed(
+        self, *, after: str = "start", limit: int = 100, **filters: str | bool | None
+    ) -> dict[str, Any]:
+        """One page of the decision log read forward (``GET /v1/audit/decisions/feed``).
+
+        ``after`` is ``"start"``, ``"now"``, or the ``page.next_after`` / a row's
+        ``feed_position`` from a previous read. Takes the same filters as :meth:`decisions`.
+        """
+        params = {k: (str(v).lower() if isinstance(v, bool) else v) for k, v in filters.items()}
+        result: dict[str, Any] = await self._t.json(
+            "GET",
+            "/v1/audit/decisions/feed",
+            token=self._token,
+            params=_params(after=after, limit=limit, **params),
+        )
+        return result
+
+    def tail(
+        self,
+        *,
+        after: str = "now",
+        poll_s: float = 1.0,
+        limit: int = 200,
+        **filters: str | bool | None,
+    ) -> AuditTail:
+        """Follow the decision log: an async iterator of rows, resumable from ``.position``.
+
+            tail = client.audit.tail(after=saved_position)
+            async for row in tail:
+                forward(row)
+                saved_position = tail.position   # persist; resume from it later
+
+        Never skips a row, even one that committed late. Ends only when the caller stops.
+        """
+        return AuditTail(self, after=after, poll_s=poll_s, limit=limit, filters=filters)
+
+
+class AuditTail:
+    """See :meth:`AuditPlane.tail`."""
+
+    def __init__(
+        self,
+        plane: AuditPlane,
+        *,
+        after: str,
+        poll_s: float,
+        limit: int,
+        filters: dict[str, str | bool | None],
+    ) -> None:
+        self._plane, self.position = plane, after
+        self._poll_s, self._limit, self._filters = poll_s, limit, filters
+
+    def __aiter__(self) -> AuditTail:
+        self._buffer: list[dict[str, Any]] = []
+        return self
+
+    async def __anext__(self) -> dict[str, Any]:
+        import asyncio
+
+        while not self._buffer:
+            page = await self._plane.feed(after=self.position, limit=self._limit, **self._filters)
+            self._buffer = list(page["data"])
+            if not self._buffer:
+                self.position = page["page"]["next_after"]
+                await asyncio.sleep(self._poll_s)
+        row = self._buffer.pop(0)
+        self.position = row["feed_position"]
+        return row
 
 
 class IdentityPlane:

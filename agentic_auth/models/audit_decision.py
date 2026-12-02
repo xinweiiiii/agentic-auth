@@ -27,7 +27,9 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
+    cast,
     event,
     func,
     select,
@@ -105,7 +107,12 @@ class AuditDecision(UUIDPrimaryKey, Base):
         Index("ix_audit_decisions_acting_agent_seq", "acting_agent", "seq"),
         Index("ix_audit_decisions_outcome_seq", "outcome", "seq"),
         Index("ix_audit_decisions_outcome_enforced", "outcome", "enforced"),
-        Index("ix_audit_decisions_ts", "ts"),
+        # 0.5.0 (migration 0013): covers the summary's grouped count; replaces a plain ts index.
+        Index("ix_audit_decisions_ts_cover", "ts", postgresql_include=["outcome", "deny_reason"]),
+        Index("ix_audit_decisions_target_seq", "target", "seq"),
+        Index("ix_audit_decisions_data_class_seq", "data_class", "seq"),
+        Index("ix_audit_decisions_policy_version_seq", "policy_version", "seq"),
+        Index("ix_audit_decisions_txid_seq", "txid", "seq"),
         Index("ix_audit_decisions_parent_action_id", "parent_action_id"),
     )
     # `seq` and `ts` are server-generated; fetch them with the INSERT so no lazy load is
@@ -114,6 +121,10 @@ class AuditDecision(UUIDPrimaryKey, Base):
 
     # Monotonic insertion order — the pagination key.
     seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True), nullable=False)
+    # 0.5.0 (migration 0010). The writing transaction's id, so the feed can serve rows only once
+    # no older writer is still in flight (agentic_auth/services/audit_feed.py). Set on insert
+    # below on PostgreSQL; 0 on SQLite, whose writers are serialised.
+    txid: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0", default=0)
     session_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("sessions.id"), nullable=False
     )
@@ -202,3 +213,14 @@ def _assign_seq_on_sqlite(_mapper: Any, connection: Any, target: AuditDecision) 
     if connection.dialect.name != "sqlite" or target.seq is not None:
         return
     target.seq = connection.scalar(select(func.coalesce(func.max(AuditDecision.seq), 0) + 1))
+
+
+@event.listens_for(AuditDecision, "before_insert")
+def _stamp_txid_on_postgresql(_mapper: Any, connection: Any, target: AuditDecision) -> None:
+    """Record the writing transaction's id. Done here as well as by the column default so a
+    schema built with ``create_all`` (the test suite, a fresh embedded store) behaves exactly
+    like a migrated one."""
+    if connection.dialect.name == "postgresql":
+        # A SQL expression, evaluated inside the INSERT itself: no extra round trip on the
+        # authorize path.
+        target.txid = cast(cast(func.pg_current_xact_id(), Text), BigInteger)

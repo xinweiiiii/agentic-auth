@@ -29,17 +29,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from agentic_auth.coldstart.propose import propose, was_edited
 from agentic_auth.config import get_settings
-from agentic_auth.errors import DomainError, NotFoundError, QueryValidationError
-from agentic_auth.models.manifest import STATUS_PROPOSED
+from agentic_auth.errors import (
+    AgentRevokedForRatify,
+    DomainError,
+    NotFoundError,
+    ProposalAlreadyDecided,
+    QueryValidationError,
+)
+from agentic_auth.models.manifest import STATUS_DECLINED, STATUS_PROPOSED
 from agentic_auth.models.sandbox_run import (
     STATUS_COMPLETED,
     STATUS_DEADLINE_EXCEEDED,
     STATUS_FAILED,
     SandboxRun,
 )
+from agentic_auth.repositories import agents as agents_repo
 from agentic_auth.repositories import manifests as manifests_repo
 from agentic_auth.repositories import sandbox_runs as runs_repo
 from agentic_auth.schemas.edge_trace import EdgeTrace
+from agentic_auth.services.acting_admin import ActingAdmin, recorded_by
 from agentic_auth.services.metrics import get_metrics
 
 logger = logging.getLogger(__name__)
@@ -52,11 +60,9 @@ class RunAlreadyInProgress(DomainError):
     code = "run_in_progress"
 
 
-class AlreadyRatified(DomainError):
-    """A proposal becomes a pinned manifest once."""
-
-    status_code = 409
-    code = "already_ratified"
+# Kept for importers. Since 0.5.0 a decided proposal raises ProposalAlreadyDecided
+# (409 proposal_already_decided), which also covers rejection.
+AlreadyRatified = ProposalAlreadyDecided
 
 
 class NotDerivedFromRun(DomainError):
@@ -198,39 +204,119 @@ class SandboxService:
         *,
         run_id: uuid.UUID,
         agent_id: uuid.UUID,
-        approved_by: str,
+        acting: ActingAdmin | None = None,
+        note: str | None = None,
         document: dict[str, Any] | None = None,
     ) -> Any:
-        """Turn a proposal into a pinned manifest. One transaction.
+        """Turn a proposal into a pinned manifest. One transaction, one winner.
 
         What gets pinned is what the administrator approved — ``document`` when they
         edited it, the generated proposal when they did not (FR-039). The ``x-proposal``
         block is retained either way, so "observed" and "administrator-added" stay
         distinguishable after the fact.
+
+        The write is a conditional update on ``status = 'proposed'`` (0.5.0): a second
+        decision, concurrent or later, gets :class:`ProposalAlreadyDecided` naming the first.
         """
-        row = await manifests_repo.proposed_from_run(db, run_id)
-        if row is None:
-            raise NotFoundError(f"no proposal for run {run_id}")
-        if row.agent_id != agent_id:
-            raise NotDerivedFromRun(f"run {run_id} does not belong to agent {agent_id}")
-        if row.status != STATUS_PROPOSED or row.ratified_at is not None:
-            raise AlreadyRatified(f"the proposal from run {run_id} was already ratified")
+        row = await self._pending(db, run_id=run_id, agent_id=agent_id)
+        agent = await agents_repo.get_by_id(db, agent_id)
+        if agent is not None and agent.status == "revoked":
+            raise AgentRevokedForRatify(
+                f"agent {agent.name} is revoked; its proposal can be rejected, not ratified"
+            )
 
         final = row.doc
         if document is not None:
             final = _merge_edit(row.doc, document)
 
-        row.doc = final
-        row.status = "reconciled"
-        row.ratified_by = approved_by
-        row.ratified_at = datetime.now(UTC)
+        by, by_subject = recorded_by(acting)
+        decided = await manifests_repo.decide_proposal(
+            db,
+            run_id=run_id,
+            agent_id=agent_id,
+            values={
+                "doc": final,
+                "status": "reconciled",
+                "ratified_by": by,
+                "ratified_by_subject": by_subject,
+                "ratified_at": datetime.now(UTC),
+                "decision_note": note,
+            },
+        )
+        if decided is None:
+            await db.rollback()
+            raise await self._already_decided(db, run_id)
         await db.commit()
 
         get_metrics().proposals_ratified.labels(edited=str(was_edited(final)).lower()).inc()
         logger.info(
-            "proposal from run %s ratified by %s as version %s", run_id, approved_by, row.version
+            "proposal from run %s ratified by %s as version %s", run_id, by, decided.version
         )
+        return decided
+
+    async def reject(
+        self,
+        db: AsyncSession,
+        *,
+        run_id: uuid.UUID,
+        agent_id: uuid.UUID,
+        note: str,
+        acting: ActingAdmin | None = None,
+    ) -> Any:
+        """Turn a proposal down (0.5.0). It never becomes a manifest: it stays on record as
+        ``declined`` with who, when and why, the agent keeps whatever it had, and a new sandbox
+        run can propose again. Allowed for a revoked agent. One decision per proposal, like
+        :meth:`ratify`."""
+        await self._pending(db, run_id=run_id, agent_id=agent_id)
+        by, by_subject = recorded_by(acting)
+        decided = await manifests_repo.decide_proposal(
+            db,
+            run_id=run_id,
+            agent_id=agent_id,
+            values={
+                "status": STATUS_DECLINED,
+                "rejected_by": by,
+                "rejected_by_subject": by_subject,
+                "rejected_at": datetime.now(UTC),
+                "decision_note": note,
+            },
+        )
+        if decided is None:
+            await db.rollback()
+            raise await self._already_decided(db, run_id)
+        await db.commit()
+        get_metrics().proposals_rejected.inc()
+        logger.info("proposal from run %s rejected by %s", run_id, by)
+        return decided
+
+    async def _pending(self, db: AsyncSession, *, run_id: uuid.UUID, agent_id: uuid.UUID) -> Any:
+        row = await manifests_repo.proposed_from_run(db, run_id)
+        if row is None:
+            raise NotFoundError(f"no proposal for run {run_id}")
+        if row.agent_id != agent_id:
+            raise NotDerivedFromRun(f"run {run_id} does not belong to agent {agent_id}")
+        if row.status != STATUS_PROPOSED:
+            raise await self._already_decided(db, run_id)
         return row
+
+    async def _already_decided(self, db: AsyncSession, run_id: uuid.UUID) -> ProposalAlreadyDecided:
+        row = await manifests_repo.proposed_from_run(db, run_id)
+        if row is not None:
+            await db.refresh(row)
+        decided_at = getattr(row, "rejected_at", None) or getattr(row, "ratified_at", None)
+        rejected = getattr(row, "rejected_at", None) is not None
+        return ProposalAlreadyDecided(
+            f"the proposal from run {run_id} was already {'rejected' if rejected else 'ratified'}",
+            {
+                "decided_by": (
+                    getattr(row, "rejected_by", None)
+                    if rejected
+                    else getattr(row, "ratified_by", None)
+                ),
+                "decided_at": decided_at.isoformat() if decided_at else None,
+                "status": "rejected" if rejected else "ratified",
+            },
+        )
 
 
 def _merge_edit(proposed: dict[str, Any], edited: dict[str, Any]) -> dict[str, Any]:

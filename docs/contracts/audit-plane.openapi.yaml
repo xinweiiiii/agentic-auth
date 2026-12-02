@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Agentic Authorization SDK — Audit Plane
-  version: 0.3.0
+  version: 0.5.0
   description: |
     Phase 3 read-only audit endpoints: the single-query delegation chain, and the filtered
     decision history.
@@ -125,6 +125,18 @@ paths:
           in: query
           description: "Defaults to now. Must not be before `since`."
           schema: { type: string, format: date-time }
+        - name: target
+          in: query
+          description: "0.5.0. Exact match on the target ref."
+          schema: { type: string, maxLength: 512 }
+        - name: data_class
+          in: query
+          description: "0.5.0. Exact match."
+          schema: { type: string, maxLength: 128 }
+        - name: policy_version
+          in: query
+          description: "0.5.0. Exact match."
+          schema: { type: integer, minimum: 1 }
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
@@ -151,6 +163,81 @@ paths:
                   code: validation_error
                   message: since must not be after until
                   details: { fields: [ { loc: [query, since], msg: "must not be after until" } ] }
+
+  /v1/audit/summary:
+    get:
+      tags: [audit]
+      summary: Decision and denial counts for a time window (0.5.0)
+      description: Counts rows with `since <= ts < until`. Both ends required; at most 90 days.
+      security: [{ auditReader: [] }]
+      parameters:
+        - { name: since, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: until, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: The counts
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [since, until, decisions, denials, by_deny_reason]
+                properties:
+                  since: { type: string, format: date-time }
+                  until: { type: string, format: date-time }
+                  decisions: { type: integer }
+                  denials: { type: integer }
+                  by_deny_reason: { type: object, additionalProperties: { type: integer } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422':
+          description: A missing, unordered or over-long window, or a timestamp without a timezone.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /v1/audit/decisions/feed:
+    get:
+      tags: [audit]
+      summary: The decision log read forward, without ever skipping a row (0.5.0)
+      description: |
+        Oldest first, in feed order. A row is returned only once every transaction older than
+        it has finished, so a reader that resumes from the last position it saw never misses a
+        row that committed late. The newest rows appear after a short delay (normally
+        milliseconds; as long as the oldest open transaction in the database, if one is held
+        open). Poll again when `page.caught_up` is true.
+      security: [{ auditReader: [] }]
+      parameters:
+        - name: after
+          in: query
+          description: "`start` (default), `now`, or a `feed_position` / `page.next_after` from a previous read."
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        - name: session_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: agent
+          in: query
+          schema: { type: string, maxLength: 255 }
+        - name: outcome
+          in: query
+          schema: { type: string, enum: [allow, deny] }
+        - name: deny_reason
+          in: query
+          schema: { $ref: '#/components/schemas/DenyReason' }
+      responses:
+        '200':
+          description: The rows after `after`, up to `limit`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditFeedPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422':
+          description: An invalid filter, or an `after` that does not decode.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /v1/decisions:
     get:
@@ -310,6 +397,8 @@ components:
         guarantee_level: { $ref: '#/components/schemas/GuaranteeLevel' }
         step_up_ref: { type: [string, 'null'], format: uuid, description: 'Phase 5. The step-up grant this row records, if any. Null on every ordinary decision.' }
         deployment: { type: string, enum: [server, embedded], default: server, description: 'Which deployment wrote the row. `embedded` is an in-process control plane (agentic_auth.embedded), for development and testing only. A row written before the field existed reads as `server`, which is what wrote it.' }
+        seq: { type: [integer, 'null'], description: '0.5.0. The insertion sequence: unique, never changing, increasing with insertion order. Not a safe forward cursor on its own; use feed_position.' }
+        feed_position: { type: [string, 'null'], description: '0.5.0. Opaque. Pass as `after` to /v1/audit/decisions/feed to read everything after this row.' }
 
     GuaranteeLevel: { type: string, enum: [full, connector, network, consent_only], description: 'Phase 5. How strong the enforcement actually was for this decision. A row written before Phase 5 reads as `full`, which is accurate: every enforcement point that produced one was per-hop.' }
     TransactionFingerprint:
@@ -321,6 +410,23 @@ components:
         binding: { type: [array, 'null'], items: { type: string } }
         issued_at: { type: string, format: date-time }
         expires_at: { type: string, format: date-time }
+
+    AuditFeedPage:
+      type: object
+      additionalProperties: false
+      required: [data, page]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/AuditDecisionListItem' }
+        page:
+          type: object
+          additionalProperties: false
+          required: [limit, next_after, caught_up]
+          properties:
+            limit: { type: integer }
+            next_after: { type: string, description: Resume from here. }
+            caught_up: { type: boolean, description: Fewer than `limit` rows were eligible. }
 
     AuditDecisionPage:
       type: object

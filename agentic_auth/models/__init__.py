@@ -51,6 +51,7 @@ from agentic_auth.models.manifest import Manifest  # noqa: E402,F401
 from agentic_auth.models.reconciliation_report import ReconciliationReport  # noqa: E402,F401
 from agentic_auth.models.sandbox_run import SandboxRun  # noqa: E402,F401
 from agentic_auth.models.session import Session  # noqa: E402,F401
+from agentic_auth.models.step_up_challenge import StepUpChallengeRecord  # noqa: E402,F401
 from agentic_auth.models.step_up_grant import StepUpGrant  # noqa: E402,F401
 from agentic_auth.models.transaction_token import TransactionToken  # noqa: E402,F401
 from agentic_auth.models.trust_anchor import TrustAnchor  # noqa: E402,F401
@@ -67,6 +68,7 @@ __all__ = [
     "AuditDecision",
     "TrustAnchor",
     "TransactionToken",
+    "StepUpChallengeRecord",
     "StepUpGrant",
     "SandboxRun",
 ]

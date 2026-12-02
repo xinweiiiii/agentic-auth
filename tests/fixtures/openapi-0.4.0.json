@@ -1,0 +1,4961 @@
+{
+  "components": {
+    "schemas": {
+      "AgentClientCreate": {
+        "additionalProperties": false,
+        "description": "Map the IdP client ``client_id`` (the ``azp`` of its tokens) to this agent.\n\nThe issuer is not accepted from the request: it is always the deployment's configured\nprincipal IdP, the only one whose tokens consent will verify.",
+        "properties": {
+          "client_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^\\S+$",
+            "title": "Client Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id"
+        ],
+        "title": "AgentClientCreate",
+        "type": "object"
+      },
+      "AgentClientRead": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "format": "uuid",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issuer": {
+            "title": "Issuer",
+            "type": "string"
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
+          "removed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed By"
+          }
+        },
+        "required": [
+          "id",
+          "agent_id",
+          "issuer",
+          "client_id",
+          "created_at",
+          "created_by"
+        ],
+        "title": "AgentClientRead",
+        "type": "object"
+      },
+      "AgentCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentManifest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverrideDecl"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AgentCreate",
+        "type": "object"
+      },
+      "AgentIdentityRead": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "jwks": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jwks"
+          },
+          "manifest_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifest Version"
+          },
+          "principal_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Ref"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "status": {
+            "enum": [
+              "registered",
+              "enrolled",
+              "quarantined",
+              "revoked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trust_anchor_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust Anchor Version"
+          }
+        },
+        "required": [
+          "agent",
+          "status",
+          "trust_anchor_version",
+          "jwks",
+          "principal_ref",
+          "manifest_version",
+          "revoked",
+          "revoked_at",
+          "as_of"
+        ],
+        "title": "AgentIdentityRead",
+        "type": "object"
+      },
+      "AgentListItem": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "latest_manifest_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Manifest Version"
+          },
+          "latest_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reconciled",
+                  "needs_review",
+                  "rejected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Status"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "registered",
+              "enrolled",
+              "quarantined",
+              "revoked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trust_anchor_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust Anchor Version"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "trust_anchor_version",
+          "latest_manifest_version",
+          "latest_status"
+        ],
+        "title": "AgentListItem",
+        "type": "object"
+      },
+      "AgentManifest": {
+        "additionalProperties": false,
+        "properties": {
+          "apiVersion": {
+            "const": "agentic-auth/v1",
+            "title": "Apiversion",
+            "type": "string"
+          },
+          "kind": {
+            "const": "AgentManifest",
+            "title": "Kind",
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/ManifestMetadata"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/ManifestSpec"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "kind",
+          "metadata",
+          "spec"
+        ],
+        "title": "AgentManifest",
+        "type": "object"
+      },
+      "AuditDecisionListItem": {
+        "additionalProperties": false,
+        "properties": {
+          "acting_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acting Agent"
+          },
+          "caller": {
+            "title": "Caller",
+            "type": "string"
+          },
+          "chain_complete": {
+            "title": "Chain Complete",
+            "type": "boolean"
+          },
+          "data_class": {
+            "title": "Data Class",
+            "type": "string"
+          },
+          "deny_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DenyReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deployment": {
+            "default": "server",
+            "enum": [
+              "server",
+              "embedded"
+            ],
+            "title": "Deployment",
+            "type": "string"
+          },
+          "enforced": {
+            "title": "Enforced",
+            "type": "boolean"
+          },
+          "guarantee_level": {
+            "$ref": "#/components/schemas/Guarantee",
+            "default": "full"
+          },
+          "hop": {
+            "title": "Hop",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "allow",
+              "deny"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "privileged": {
+            "default": false,
+            "title": "Privileged",
+            "type": "boolean"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "step_up_ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Up Ref"
+          },
+          "taint": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trusted_internal",
+                  "untrusted_external"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taint"
+          },
+          "taint_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taint Source"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "target_kind": {
+            "enum": [
+              "tool",
+              "agent"
+            ],
+            "title": "Target Kind",
+            "type": "string"
+          },
+          "transaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransactionFingerprint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ts",
+          "session_id",
+          "acting_agent",
+          "caller",
+          "target",
+          "target_kind",
+          "data_class",
+          "hop",
+          "outcome",
+          "deny_reason",
+          "enforced",
+          "policy_version",
+          "chain_complete"
+        ],
+        "title": "AuditDecisionListItem",
+        "type": "object"
+      },
+      "AuditDecisionPage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AuditDecisionListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/AuditPageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "title": "AuditDecisionPage",
+        "type": "object"
+      },
+      "AuditPageInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of Seq"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "limit",
+          "as_of_seq"
+        ],
+        "title": "AuditPageInfo",
+        "type": "object"
+      },
+      "AuthorizeDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "acting_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The verified token holder. Null for a token minted for a tool call.",
+            "title": "Acting Agent"
+          },
+          "action_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The audit row for this decision. Required by the token exchange. Null only when the decision could not be recorded.",
+            "title": "Action Id"
+          },
+          "guarantee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Guarantee"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Echoed from the request and written to the audit row. Null only on a response rendered before the request was parsed."
+          },
+          "hop": {
+            "description": "Derived from the verified act chain",
+            "minimum": 1.0,
+            "title": "Hop",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Human-readable detail; never the machine contract",
+            "title": "Message"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "privileged": {
+            "default": false,
+            "description": "The target is privileged in the session's pinned policy.",
+            "title": "Privileged",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DenyReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded": {
+            "default": true,
+            "description": "The audit row was committed before this response was sent.",
+            "title": "Recorded",
+            "type": "boolean"
+          },
+          "recoverable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recoverable"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "step_up": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepUpChallenge"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present only on a RECOVERABLE deny with step-up enabled: the challenge to put to the consenting human. A non-recoverable deny never carries one, so a client cannot offer a prompt for something that can never be granted."
+          },
+          "taint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Taint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The EFFECTIVE taint the decision was made under, not an echo of the request."
+          },
+          "taint_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The target that introduced the taint into this context.",
+            "title": "Taint Source"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "transaction_required": {
+            "default": false,
+            "description": "privileged AND transaction tokens enabled: mint POST /v1/token/transaction before calling the resource.",
+            "title": "Transaction Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "outcome",
+          "hop",
+          "policy_version",
+          "session_id"
+        ],
+        "title": "AuthorizeDecision",
+        "type": "object"
+      },
+      "AuthorizeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "caller": {
+            "description": "agent://<name>, or user:<sub> at hop 1",
+            "maxLength": 255,
+            "title": "Caller",
+            "type": "string"
+          },
+          "data_class": {
+            "description": "exactly one data class",
+            "maxLength": 128,
+            "title": "Data Class",
+            "type": "string"
+          },
+          "enforced": {
+            "default": true,
+            "description": "Reported by the enforcement point: will it act on a deny, or is it in observe mode? An allow is always recorded as enforced, since it is forwarded either way \u2014 so `enforced=false` means exactly 'would have been blocked'. NEVER an input to the decision itself: the PDP is mode-blind, which is what makes the observe-mode report a trustworthy prediction of enforcement.",
+            "title": "Enforced",
+            "type": "boolean"
+          },
+          "guarantee": {
+            "$ref": "#/components/schemas/Guarantee",
+            "description": "How strong the enforcement at this point actually is. Reported by the enforcement point, exactly like `enforced`, and NEVER an input to the decision. **Deliberately no default**: a PEP that omits it gets a 422, which is how the rule ('refuse to emit a decision whose guarantee level cannot be determined') is enforced by the schema rather than by a runtime branch some path could miss."
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "taint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Taint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Agent-reported label. ADDITIVE ONLY: it can raise the effective taint the decision uses, never lower it. The control plane derives the rest."
+          },
+          "target": {
+            "description": "mcp://host/tool, or agent://<name>",
+            "maxLength": 512,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "caller",
+          "target",
+          "data_class",
+          "guarantee"
+        ],
+        "title": "AuthorizeRequest",
+        "type": "object"
+      },
+      "Body_exchange_token_v1_token_exchange_post": {
+        "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "actor_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Token"
+          },
+          "actor_token_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Token Type"
+          },
+          "audience": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
+          "grant_type": {
+            "title": "Grant Type",
+            "type": "string"
+          },
+          "resource": {
+            "title": "Resource",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "subject_token": {
+            "title": "Subject Token",
+            "type": "string"
+          },
+          "subject_token_type": {
+            "title": "Subject Token Type",
+            "type": "string"
+          },
+          "taint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taint"
+          }
+        },
+        "required": [
+          "grant_type",
+          "subject_token",
+          "subject_token_type",
+          "resource",
+          "scope"
+        ],
+        "title": "Body_exchange_token_v1_token_exchange_post",
+        "type": "object"
+      },
+      "CatalogTool": {
+        "properties": {
+          "binding_params": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding Params"
+          },
+          "data_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Classes",
+            "type": "array"
+          },
+          "privileged": {
+            "title": "Privileged",
+            "type": "boolean"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "data_classes",
+          "privileged"
+        ],
+        "title": "CatalogTool",
+        "type": "object"
+      },
+      "ChainBreak": {
+        "enum": [
+          "LEGACY_RECORD",
+          "LEGACY_TOKEN",
+          "PARENT_NOT_FOUND",
+          "PARENT_MISMATCH",
+          "PARENT_INCOMPLETE"
+        ],
+        "title": "ChainBreak",
+        "type": "string"
+      },
+      "ChainBreakRead": {
+        "additionalProperties": false,
+        "properties": {
+          "at_hop": {
+            "description": "The first hop whose link could not be established",
+            "minimum": 1.0,
+            "title": "At Hop",
+            "type": "integer"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ChainBreak"
+          }
+        },
+        "required": [
+          "at_hop",
+          "reason"
+        ],
+        "title": "ChainBreakRead",
+        "type": "object"
+      },
+      "ChainHop": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "ChainRead": {
+        "additionalProperties": false,
+        "description": "One recorded action's full delegation path, from one row plus its session.",
+        "properties": {
+          "action_id": {
+            "format": "uuid",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "break": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChainBreakRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chain": {
+            "items": {
+              "$ref": "#/components/schemas/ChainHop"
+            },
+            "minItems": 1,
+            "title": "Chain",
+            "type": "array"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "integer"
+          },
+          "root_consent": {
+            "$ref": "#/components/schemas/RootConsent"
+          }
+        },
+        "required": [
+          "action_id",
+          "complete",
+          "root_consent",
+          "policy_version",
+          "chain"
+        ],
+        "title": "ChainRead",
+        "type": "object"
+      },
+      "ConsentCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "data_classes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 256,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Subset of the pinned policy's data classes to consent to. Omit for all of them. Every entry must be declared by some agent in the compiled scope.",
+            "title": "Data Classes"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "subject_token": {
+            "anyOf": [
+              {
+                "maxLength": 16384,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Token"
+          },
+          "subject_token_type": {
+            "$ref": "#/components/schemas/SubjectTokenType",
+            "default": "urn:ietf:params:oauth:token-type:access_token"
+          },
+          "ttl_seconds": {
+            "anyOf": [
+              {
+                "maximum": 86400.0,
+                "minimum": 60.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttl Seconds"
+          },
+          "user_sub": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Sub"
+          }
+        },
+        "title": "ConsentCreate",
+        "type": "object"
+      },
+      "ConsentRead": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "DataClassDecl": {
+        "additionalProperties": false,
+        "properties": {
+          "reads": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reads",
+            "type": "array"
+          },
+          "writes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Writes",
+            "type": "array"
+          }
+        },
+        "title": "DataClassDecl",
+        "type": "object"
+      },
+      "DenyReason": {
+        "enum": [
+          "OUT_OF_SCOPE",
+          "HOP_BUDGET_EXCEEDED",
+          "EDGE_NOT_IN_DAG",
+          "SCOPE_NOT_CONSENTED",
+          "PDP_UNAVAILABLE",
+          "TOKEN_SERVICE_UNAVAILABLE",
+          "AUDIT_UNAVAILABLE",
+          "TAINTED_INTO_PRIVILEGED",
+          "AGENT_REVOKED",
+          "AGENT_NOT_ENROLLED"
+        ],
+        "title": "DenyReason",
+        "type": "string"
+      },
+      "DiffCode": {
+        "enum": [
+          "DECLARED_EXCEEDS_DISCOVERED",
+          "DATA_CLASS_CONFLICT",
+          "DISCOVERY_UNAVAILABLE",
+          "UNKNOWN_TOOL",
+          "DECLARED_EXCEEDS_AUTHORIZATION_SERVER",
+          "AUTHORIZATION_SERVER_UNAVAILABLE",
+          "AUTHORIZATION_SERVER_CHECK_SKIPPED"
+        ],
+        "title": "DiffCode",
+        "type": "string"
+      },
+      "DiffEntry": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/DiffCode"
+          },
+          "declared": {
+            "title": "Declared"
+          },
+          "discovered": {
+            "title": "Discovered"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "remedy": {
+            "title": "Remedy",
+            "type": "string"
+          },
+          "tool_ref": {
+            "title": "Tool Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_ref",
+          "field",
+          "declared",
+          "discovered",
+          "code",
+          "remedy"
+        ],
+        "title": "DiffEntry",
+        "type": "object"
+      },
+      "DownstreamDecl": {
+        "additionalProperties": false,
+        "properties": {
+          "max_hop_depth": {
+            "minimum": 1.0,
+            "title": "Max Hop Depth",
+            "type": "integer"
+          },
+          "ref": {
+            "pattern": "^agent://[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "max_hop_depth"
+        ],
+        "title": "DownstreamDecl",
+        "type": "object"
+      },
+      "EnrollBegin": {
+        "additionalProperties": false,
+        "properties": {
+          "identity_doc": {
+            "$ref": "#/components/schemas/IdentityDocument"
+          }
+        },
+        "required": [
+          "identity_doc"
+        ],
+        "title": "EnrollBegin",
+        "type": "object"
+      },
+      "EnrollChallenge": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "nonce": {
+            "title": "Nonce",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "nonce",
+          "expires_at"
+        ],
+        "title": "EnrollChallenge",
+        "type": "object"
+      },
+      "EnrollComplete": {
+        "additionalProperties": false,
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "signed_response": {
+            "maxLength": 8192,
+            "title": "Signed Response",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "signed_response"
+        ],
+        "title": "EnrollComplete",
+        "type": "object"
+      },
+      "EnrollOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "principal_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Ref"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PRINCIPAL_UNBINDABLE",
+                  "PRINCIPAL_IDP_NOT_CONFIGURED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "enrolled",
+              "quarantined"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trust_anchor_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust Anchor Version"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "EnrollOutcome",
+        "type": "object"
+      },
+      "Guarantee": {
+        "description": "Strongest to weakest. The order of declaration is not the contract \u2014 ``STRENGTH``\nis \u2014 but keeping them aligned makes the file readable.",
+        "enum": [
+          "full",
+          "connector",
+          "network",
+          "consent_only"
+        ],
+        "title": "Guarantee",
+        "type": "string"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IdentityDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "claims": {
+            "additionalProperties": true,
+            "title": "Claims",
+            "type": "object"
+          },
+          "jwks": {
+            "$ref": "#/components/schemas/Jwks"
+          },
+          "principal_assertion": {
+            "anyOf": [
+              {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Assertion"
+          },
+          "sub": {
+            "pattern": "^agent://[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Sub",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sub",
+          "jwks"
+        ],
+        "title": "IdentityDocument",
+        "type": "object"
+      },
+      "Jwk": {
+        "additionalProperties": false,
+        "properties": {
+          "alg": {
+            "const": "EdDSA",
+            "default": "EdDSA",
+            "title": "Alg",
+            "type": "string"
+          },
+          "crv": {
+            "const": "Ed25519",
+            "title": "Crv",
+            "type": "string"
+          },
+          "kid": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Kid",
+            "type": "string"
+          },
+          "kty": {
+            "const": "OKP",
+            "title": "Kty",
+            "type": "string"
+          },
+          "use": {
+            "const": "sig",
+            "default": "sig",
+            "title": "Use",
+            "type": "string"
+          },
+          "x": {
+            "description": "base64url, 32 bytes",
+            "title": "X",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kty",
+          "crv",
+          "x",
+          "kid"
+        ],
+        "title": "Jwk",
+        "type": "object"
+      },
+      "Jwks": {
+        "additionalProperties": false,
+        "properties": {
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/Jwk"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "title": "Jwks",
+        "type": "object"
+      },
+      "ManifestCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/AgentManifest"
+          },
+          "override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverrideDecl"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "agent",
+          "manifest"
+        ],
+        "title": "ManifestCreate",
+        "type": "object"
+      },
+      "ManifestMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "title": "Agent",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "agent"
+        ],
+        "title": "ManifestMetadata",
+        "type": "object"
+      },
+      "ManifestRead": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "attested_by": {
+            "title": "Attested By",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "doc": {
+            "additionalProperties": true,
+            "title": "Doc",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "reconciled",
+              "needs_review",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent",
+          "version",
+          "status",
+          "attested_by",
+          "doc",
+          "created_at"
+        ],
+        "title": "ManifestRead",
+        "type": "object"
+      },
+      "ManifestSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "data_classes": {
+            "$ref": "#/components/schemas/DataClassDecl"
+          },
+          "downstream_agents": {
+            "items": {
+              "$ref": "#/components/schemas/DownstreamDecl"
+            },
+            "title": "Downstream Agents",
+            "type": "array"
+          },
+          "hop_budget": {
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Hop Budget",
+            "type": "integer"
+          },
+          "taint_policy": {
+            "$ref": "#/components/schemas/TaintPolicyDecl"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolDecl"
+            },
+            "minItems": 1,
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tools",
+          "hop_budget"
+        ],
+        "title": "ManifestSpec",
+        "type": "object"
+      },
+      "ObservedRead": {
+        "additionalProperties": false,
+        "properties": {
+          "data_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Classes",
+            "type": "array"
+          },
+          "deepest_chain": {
+            "default": 1,
+            "title": "Deepest Chain",
+            "type": "integer"
+          },
+          "downstream_agents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Downstream Agents",
+            "type": "array"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "title": "ObservedRead",
+        "type": "object"
+      },
+      "OverrideDecl": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "OverrideDecl",
+        "type": "object"
+      },
+      "PageInfo": {
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "limit"
+        ],
+        "title": "PageInfo",
+        "type": "object"
+      },
+      "Page_AgentClientRead_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AgentClientRead"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "title": "Page[AgentClientRead]",
+        "type": "object"
+      },
+      "Page_AgentListItem_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AgentListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "title": "Page[AgentListItem]",
+        "type": "object"
+      },
+      "PrincipalSource": {
+        "description": "Where a session's consenting human came from (feature 011).\n\n``asserted``: the integrator supplied ``user_sub``; nothing verified it. ``verified``:\ntaken from an IdP token consent verified itself. ``embedded-test``: an embedded control\nplane's built-in test IdP, development and testing only.",
+        "enum": [
+          "asserted",
+          "verified",
+          "embedded-test"
+        ],
+        "title": "PrincipalSource",
+        "type": "string"
+      },
+      "ProposedManifestRead": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "format": "uuid",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "covers_no_behaviour": {
+            "description": "The run reached no tools at all. Marked rather than presented as a complete manifest, because an empty manifest and 'we watched and saw nothing' are the same document and completely different facts (FR-041).",
+            "title": "Covers No Behaviour",
+            "type": "boolean"
+          },
+          "doc": {
+            "additionalProperties": true,
+            "title": "Doc",
+            "type": "object"
+          },
+          "manifest_id": {
+            "format": "uuid",
+            "title": "Manifest Id",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "proposed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "manifest_id",
+          "agent_id",
+          "run_id",
+          "status",
+          "doc",
+          "covers_no_behaviour"
+        ],
+        "title": "ProposedManifestRead",
+        "type": "object"
+      },
+      "RatifyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The administrator's edited document. Omitted means 'ratify as generated'. Present means THIS is what gets pinned \u2014 what was approved, not what was proposed (FR-039).",
+            "title": "Doc"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "RatifyRequest",
+        "type": "object"
+      },
+      "ReconciliationReport": {
+        "properties": {
+          "diff": {
+            "items": {
+              "$ref": "#/components/schemas/DiffEntry"
+            },
+            "title": "Diff",
+            "type": "array"
+          },
+          "discovery_ok": {
+            "title": "Discovery Ok",
+            "type": "boolean"
+          },
+          "manifest_version": {
+            "title": "Manifest Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "reconciled",
+              "needs_review",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "manifest_version",
+          "status",
+          "discovery_ok",
+          "diff"
+        ],
+        "title": "ReconciliationReport",
+        "type": "object"
+      },
+      "RevocationItem": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "revoked_at": {
+            "format": "date-time",
+            "title": "Revoked At",
+            "type": "string"
+          },
+          "trust_anchor_version": {
+            "title": "Trust Anchor Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent",
+          "trust_anchor_version",
+          "revoked_at"
+        ],
+        "title": "RevocationItem",
+        "type": "object"
+      },
+      "RevocationListRead": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RevocationItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/RevocationPage"
+          }
+        },
+        "required": [
+          "as_of",
+          "items",
+          "page"
+        ],
+        "title": "RevocationListRead",
+        "type": "object"
+      },
+      "RevocationPage": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "limit"
+        ],
+        "title": "RevocationPage",
+        "type": "object"
+      },
+      "RevokeOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "revoked_at": {
+            "format": "date-time",
+            "title": "Revoked At",
+            "type": "string"
+          },
+          "status": {
+            "const": "revoked",
+            "title": "Status",
+            "type": "string"
+          },
+          "trust_anchor_version": {
+            "title": "Trust Anchor Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "trust_anchor_version",
+          "revoked_at"
+        ],
+        "title": "RevokeOutcome",
+        "type": "object"
+      },
+      "RevokeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "RevokeRequest",
+        "type": "object"
+      },
+      "RootConsent": {
+        "additionalProperties": false,
+        "description": "The human at the start of every chain, and what they approved.",
+        "properties": {
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "consented_at": {
+            "format": "date-time",
+            "title": "Consented At",
+            "type": "string"
+          },
+          "principal_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrincipalSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "user_sub": {
+            "title": "User Sub",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_sub",
+          "scope",
+          "consented_at",
+          "session_id"
+        ],
+        "title": "RootConsent",
+        "type": "object"
+      },
+      "SandboxRunListItem": {
+        "additionalProperties": false,
+        "properties": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "started_at"
+        ],
+        "title": "SandboxRunListItem",
+        "type": "object"
+      },
+      "SandboxRunPage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SandboxRunListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "SandboxRunPage",
+        "type": "object"
+      },
+      "SandboxRunRead": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "format": "uuid",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "deadline_at": {
+            "format": "date-time",
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservedRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorder_errors": {
+            "default": 0,
+            "description": "Events the recorder could not write. Non-zero means observation was incomplete, so the proposal may be narrower than the agent's real behaviour \u2014 and the proposal says so rather than under-declaring quietly.",
+            "title": "Recorder Errors",
+            "type": "integer"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "completed",
+              "deadline_exceeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agent_id",
+          "status",
+          "scope",
+          "started_at",
+          "deadline_at"
+        ],
+        "title": "SandboxRunRead",
+        "type": "object"
+      },
+      "SandboxStart": {
+        "additionalProperties": false,
+        "properties": {
+          "deadline_seconds": {
+            "anyOf": [
+              {
+                "maximum": 3600.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The run ends here whether or not the agent stopped, and the proposal covers what was observed up to that point (FR-033).",
+            "title": "Deadline Seconds"
+          },
+          "mock_tools": {
+            "description": "Tool refs the sandbox exposes. Every one is backed by a recorder that performs nothing; a ref not listed here is unreachable from the sandbox, which is what bounds the risk of observing an unknown agent.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Mock Tools",
+            "type": "array"
+          },
+          "scope": {
+            "description": "The synthetic all-allow scope this run is driven under.",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "title": "SandboxStart",
+        "type": "object"
+      },
+      "ScopeCatalog": {
+        "properties": {
+          "data_classes": {
+            "$ref": "#/components/schemas/DataClassDecl"
+          },
+          "downstream_agents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Downstream Agents",
+            "type": "array"
+          },
+          "hop_budget": {
+            "title": "Hop Budget",
+            "type": "integer"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogTool"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope",
+          "version",
+          "tools",
+          "data_classes",
+          "downstream_agents",
+          "hop_budget"
+        ],
+        "title": "ScopeCatalog",
+        "type": "object"
+      },
+      "StepUpChallenge": {
+        "additionalProperties": false,
+        "description": "The challenge handed back on a recoverable deny.\n\nDefined here rather than in ``agentic_auth.schemas.stepup`` to keep ``AuthorizeDecision``'s\nimports acyclic: the step-up schemas import the deny vocabulary from this module.",
+        "properties": {
+          "blocked_action_id": {
+            "format": "uuid",
+            "title": "Blocked Action Id",
+            "type": "string"
+          },
+          "blocked_hop": {
+            "minimum": 1.0,
+            "title": "Blocked Hop",
+            "type": "integer"
+          },
+          "challenge_id": {
+            "description": "Single use. Only its SHA-256 is ever stored.",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "data_class": {
+            "title": "Data Class",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/DenyReason"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "session_id",
+          "blocked_hop",
+          "blocked_action_id",
+          "data_class",
+          "target",
+          "reason",
+          "expires_at"
+        ],
+        "title": "StepUpChallenge",
+        "type": "object"
+      },
+      "StepUpComplete": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "challenge_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Challenge Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "approved"
+        ],
+        "title": "StepUpComplete",
+        "type": "object"
+      },
+      "StepUpGrantRead": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "audit_event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Event Id"
+          },
+          "blocked_action_id": {
+            "format": "uuid",
+            "title": "Blocked Action Id",
+            "type": "string"
+          },
+          "data_class": {
+            "title": "Data Class",
+            "type": "string"
+          },
+          "declined_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declined At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "blocked_action_id",
+          "data_class",
+          "target",
+          "approved"
+        ],
+        "title": "StepUpGrantRead",
+        "type": "object"
+      },
+      "StepUpRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "blocked_action_id": {
+            "description": "The audit row of the refusal. Everything else \u2014 data class, target, hop, reason \u2014 is read from that row, never from the caller.",
+            "format": "uuid",
+            "title": "Blocked Action Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "blocked_action_id"
+        ],
+        "title": "StepUpRequest",
+        "type": "object"
+      },
+      "SubjectTokenType": {
+        "description": "RFC 8693 token type URIs consent accepts as evidence of the human.",
+        "enum": [
+          "urn:ietf:params:oauth:token-type:access_token",
+          "urn:ietf:params:oauth:token-type:id_token"
+        ],
+        "title": "SubjectTokenType",
+        "type": "string"
+      },
+      "Taint": {
+        "enum": [
+          "trusted_internal",
+          "untrusted_external"
+        ],
+        "title": "Taint",
+        "type": "string"
+      },
+      "TaintPolicyDecl": {
+        "additionalProperties": false,
+        "description": "Phase 4 provenance policy for THIS agent.\n\n``trusted_sources``: globs over target refs whose results are trusted_internal for this\nagent. ``None`` means \"my declared downstream agents, nothing else\" \u2014 materialized by the\ncompiler so the runtime never has to know the default. ``block_tainted_into``: targets a\ntainted context may not call; ``\"privileged\"`` means every privileged tool, a glob matches\nthe target ref or the call's data class.",
+        "properties": {
+          "block_tainted_into": {
+            "items": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "const": "privileged",
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Block Tainted Into",
+            "type": "array"
+          },
+          "trusted_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 512,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusted Sources"
+          }
+        },
+        "title": "TaintPolicyDecl",
+        "type": "object"
+      },
+      "ToolDecl": {
+        "additionalProperties": false,
+        "properties": {
+          "binding_params": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 512,
+                  "pattern": "^(/([^/~]|~0|~1)*)+$",
+                  "type": "string"
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding Params"
+          },
+          "data_classes": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Data Classes",
+            "type": "array"
+          },
+          "privileged": {
+            "default": false,
+            "title": "Privileged",
+            "type": "boolean"
+          },
+          "ref": {
+            "pattern": "^mcp://[^/]+/.+",
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "data_classes"
+        ],
+        "title": "ToolDecl",
+        "type": "object"
+      },
+      "TransactionFingerprint": {
+        "additionalProperties": false,
+        "description": "The fingerprint of a privileged call's transaction token: the binding digest\nand lifetime, never the token. Joined from ``transaction_tokens`` on ``action_id``.",
+        "properties": {
+          "binding": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "params_hash": {
+            "title": "Params Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "params_hash",
+          "binding",
+          "issued_at",
+          "expires_at"
+        ],
+        "title": "TransactionFingerprint",
+        "type": "object"
+      },
+      "TransactionMintRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "params": {
+            "additionalProperties": true,
+            "description": "The call's parameters, a JSON object. Bound per docs/canonicalization.md.",
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "params"
+        ],
+        "title": "TransactionMintRequest",
+        "type": "object"
+      },
+      "TransactionMinted": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "format": "uuid",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "binding": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "RFC 6901 pointers applied, or null for the whole body",
+            "title": "Binding"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "params_hash": {
+            "description": "base64url SHA-256 of the canonical binding document",
+            "title": "Params Hash",
+            "type": "string"
+          },
+          "transaction_token": {
+            "title": "Transaction Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transaction_token",
+          "expires_in",
+          "params_hash",
+          "binding",
+          "action_id"
+        ],
+        "title": "TransactionMinted",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "description": "The admin bearer token (AGENTIC_AUTH_ADMIN_TOKEN in a local dev setup) for most routes, or the audit-reader token for /v1/audit/*. GET /.well-known/jwks.json needs no token at all.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Agentic Authorization SDK \u2014 Control Plane",
+    "version": "0.4.0",
+    "x-generated-from": "agentic_auth.main.create_app().openapi()"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/.well-known/jwks.json": {
+      "get": {
+        "operationId": "get_jwks__well_known_jwks_json_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Jwks  Well Known Jwks Json Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Jwks",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/.well-known/oauth-authorization-server": {
+      "get": {
+        "operationId": "get_authorization_server_metadata__well_known_oauth_authorization_server_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Authorization Server Metadata  Well Known Oauth Authorization Server Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Authorization Server Metadata",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Healthz Healthz Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Healthz",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Readyz Readyz Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readyz",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/v1/agents": {
+      "get": {
+        "operationId": "list_agents_v1_agents_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "registered",
+                    "enrolled",
+                    "quarantined",
+                    "revoked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentListItem_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Agents",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "operationId": "register_agent_v1_agents_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Agent",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/clients": {
+      "get": {
+        "operationId": "list_clients_v1_agents__agent_id__clients_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_removed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Removed",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentClientRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Clients",
+        "tags": [
+          "client-mapping"
+        ]
+      },
+      "post": {
+        "operationId": "map_client_v1_agents__agent_id__clients_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentClientCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentClientRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Map Client",
+        "tags": [
+          "client-mapping"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/clients/{client_id}": {
+      "delete": {
+        "operationId": "unmap_client_v1_agents__agent_id__clients__client_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unmap Client",
+        "tags": [
+          "client-mapping"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/enroll": {
+      "post": {
+        "operationId": "begin_enrollment_v1_agents__agent_id__enroll_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollBegin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollChallenge"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Begin Enrollment",
+        "tags": [
+          "enrollment"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/enroll/complete": {
+      "post": {
+        "operationId": "complete_enrollment_v1_agents__agent_id__enroll_complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Enrollment",
+        "tags": [
+          "enrollment"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/identity": {
+      "get": {
+        "operationId": "get_identity_v1_agents__agent_id__identity_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentIdentityRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Identity",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/proposed-manifest": {
+      "get": {
+        "description": "The manifest proposed from a run \u2014 inert until ratified.",
+        "operationId": "read_proposal_v1_agents__agent_id__proposed_manifest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposedManifestRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Proposal",
+        "tags": [
+          "cold-start"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/proposed-manifest/ratify": {
+      "post": {
+        "description": "The human act that makes a proposal real (FR-037).\n\nFor an agent with no prior manifest this pins version 1, immutable from here\n(FR-038). Reconciliation then runs against it exactly as it would for a hand-written\nmanifest, so a ratified manifest that fails reconciliation does not enrol the agent\n(FR-042).",
+        "operationId": "ratify_proposal_v1_agents__agent_id__proposed_manifest_ratify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ratify Proposal V1 Agents  Agent Id  Proposed Manifest Ratify Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ratify Proposal",
+        "tags": [
+          "cold-start"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/reconciliation": {
+      "get": {
+        "operationId": "get_reconciliation_v1_agents__agent_id__reconciliation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Reconciliation",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/revoke": {
+      "post": {
+        "description": "Idempotent. Cuts off the anchor and every hop that would extend this agent's\nauthority \u2014 checked at the next authorize and exchange, and by offline verifiers within\ntheir freshness window.",
+        "operationId": "revoke_agent_v1_agents__agent_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RevokeRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Agent",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/sandbox": {
+      "get": {
+        "operationId": "list_runs_v1_agents__agent_id__sandbox_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxRunPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "cold-start"
+        ]
+      },
+      "post": {
+        "description": "Begin observing. Every call the agent attempts is allowed and recorded, and every\ntool it can reach is a mock with nothing real behind it (FR-032).",
+        "operationId": "start_run_v1_agents__agent_id__sandbox_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxRunRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Run",
+        "tags": [
+          "cold-start"
+        ]
+      }
+    },
+    "/v1/agents/{agent_id}/sandbox/{run_id}": {
+      "get": {
+        "operationId": "read_run_v1_agents__agent_id__sandbox__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxRunRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Run",
+        "tags": [
+          "cold-start"
+        ]
+      }
+    },
+    "/v1/audit/actions/{action_id}/chain": {
+      "get": {
+        "description": "The full delegation chain for one recorded action, back to the consenting human.",
+        "operationId": "get_chain_v1_audit_actions__action_id__chain_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Chain",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/v1/audit/decisions": {
+      "get": {
+        "description": "Filtered decision history, newest first, stable under concurrent appends.",
+        "operationId": "list_decisions_v1_audit_decisions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deny_reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Deny Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "enforced",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enforced"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "in": "query",
+            "name": "taint",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taint"
+            }
+          },
+          {
+            "in": "query",
+            "name": "privileged",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Privileged"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditDecisionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Decisions",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/v1/authorize": {
+      "post": {
+        "operationId": "authorize_v1_authorize_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizeDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Authorize",
+        "tags": [
+          "authorize"
+        ]
+      }
+    },
+    "/v1/consent": {
+      "post": {
+        "operationId": "create_consent_v1_consent_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Consent",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/v1/consent/step-up": {
+      "post": {
+        "description": "Ask the human whether to widen this session by the data class that was refused.\n\nThe session's pinned policy is loaded here so the ceiling can be checked before a\nhuman is ever asked: a widening that could not be granted should fail now, not after\nsomeone approves it.",
+        "operationId": "raise_challenge_v1_consent_step_up_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepUpChallenge"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Raise Challenge",
+        "tags": [
+          "step-up"
+        ]
+      }
+    },
+    "/v1/consent/step-up/complete": {
+      "post": {
+        "description": "Record the human's answer. On an approval the chain may resume from the blocked\nhop; on a decline the original refusal stands.",
+        "operationId": "complete_challenge_v1_consent_step_up_complete_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepUpComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepUpGrantRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Challenge",
+        "tags": [
+          "step-up"
+        ]
+      }
+    },
+    "/v1/decisions": {
+      "get": {
+        "deprecated": true,
+        "operationId": "list_decisions_v1_decisions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deny_reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Deny Reason"
+            }
+          },
+          {
+            "in": "query",
+            "name": "enforced",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enforced"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditDecisionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Decisions",
+        "tags": [
+          "decisions"
+        ]
+      }
+    },
+    "/v1/identity/agents/{agent_name}": {
+      "get": {
+        "description": "The same material as ``/agents/{id}/identity``, addressed by the agent's name.\n\nA resource server knows the agents it expects by name and holds only an identity-reader\ntoken, which cannot list agents (that listing is admin-only) \u2014 so it bootstraps through\nthis route instead.",
+        "operationId": "get_identity_by_name_v1_identity_agents__agent_name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_name",
+            "required": true,
+            "schema": {
+              "title": "Agent Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentIdentityRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Identity By Name",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/revocations": {
+      "get": {
+        "operationId": "list_revocations_v1_identity_revocations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevocationListRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Revocations",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/manifests": {
+      "post": {
+        "operationId": "submit_manifest_v1_manifests_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManifestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Manifest",
+        "tags": [
+          "manifests"
+        ]
+      }
+    },
+    "/v1/manifests/{scope}": {
+      "get": {
+        "operationId": "read_manifest_v1_manifests__scope__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Manifest",
+        "tags": [
+          "manifests"
+        ]
+      }
+    },
+    "/v1/scopes/{scope}/catalog": {
+      "get": {
+        "operationId": "get_scope_catalog_v1_scopes__scope__catalog_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope",
+            "required": true,
+            "schema": {
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopeCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Scope Catalog",
+        "tags": [
+          "scopes"
+        ]
+      }
+    },
+    "/v1/token/exchange": {
+      "post": {
+        "operationId": "exchange_token_v1_token_exchange_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_exchange_token_v1_token_exchange_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exchange Token",
+        "tags": [
+          "token"
+        ]
+      }
+    },
+    "/v1/token/transaction": {
+      "post": {
+        "operationId": "mint_transaction_token_v1_token_transaction_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionMintRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionMinted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mint Transaction Token",
+        "tags": [
+          "token"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "servers": [
+    {
+      "description": "Local control plane \u2014 see the Get Started tutorial",
+      "url": "http://localhost:8000"
+    }
+  ]
+}

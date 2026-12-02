@@ -12,11 +12,12 @@ session can pin it, and no decision can resolve against it. That is asserted dir
 from __future__ import annotations
 
 import uuid
+from typing import Any, Literal
 
 from fastapi import APIRouter, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agentic_auth.api.deps import AdminDep, SessionDep
+from agentic_auth.api.deps import ActingAdminDep, AdminDep, SessionDep
 from agentic_auth.api.service_deps import SandboxServiceDep
 from agentic_auth.config import get_settings
 from agentic_auth.errors import NotFoundError
@@ -27,6 +28,8 @@ from agentic_auth.schemas.sandbox import (
     ObservedRead,
     ProposedManifestRead,
     RatifyRequest,
+    RejectOutcome,
+    RejectRequest,
     SandboxRunListItem,
     SandboxRunPage,
     SandboxRunRead,
@@ -136,15 +139,62 @@ async def read_proposal(
         raise NotFoundError("no completed sandbox run for this agent")
 
     row = await sandbox.propose(db, run, agent_name=agent.name)
+    return proposal_read(row, agent_id=agent_id, run_id=run.id)
+
+
+@router.post("/{agent_id}/proposed-manifest/reject", response_model=RejectOutcome)
+async def reject_proposal(
+    agent_id: uuid.UUID,
+    body: RejectRequest,
+    db: SessionDep,
+    sandbox: SandboxServiceDep,
+    acting: ActingAdminDep,
+) -> RejectOutcome:
+    """Turn a proposal down, with a note saying why (0.5.0). It never becomes a manifest; the
+    agent keeps whatever it had, and a new sandbox run can propose again."""
+    _require_enabled()
+    await _agent(db, agent_id)
+    row = await sandbox.reject(
+        db, run_id=body.run_id, agent_id=agent_id, note=body.note, acting=acting
+    )
+    return RejectOutcome(
+        manifest_id=row.id,
+        agent_id=agent_id,
+        run_id=body.run_id,
+        version=row.version,
+        status="rejected",
+        rejected_by=row.rejected_by,
+        rejected_by_subject=row.rejected_by_subject,
+        rejected_at=row.rejected_at,
+        note=row.decision_note,
+    )
+
+
+def proposal_status(row: Any) -> Literal["proposed", "ratified", "rejected"]:
+    if getattr(row, "rejected_at", None) is not None:
+        return "rejected"
+    if row.ratified_at is not None:
+        return "ratified"
+    return "proposed"
+
+
+def proposal_read(row: Any, *, agent_id: uuid.UUID, run_id: uuid.UUID) -> ProposedManifestRead:
     return ProposedManifestRead(
         manifest_id=row.id,
         agent_id=agent_id,
-        run_id=run.id,
-        status="proposed",
+        run_id=run_id,
+        status=proposal_status(row),
         doc=row.doc,
         covers_no_behaviour=bool(
             (row.doc.get("x-proposal") or {}).get("covers_no_behaviour", False)
         ),
+        ratified_by=row.ratified_by,
+        ratified_by_subject=row.ratified_by_subject,
+        ratified_at=row.ratified_at,
+        rejected_by=getattr(row, "rejected_by", None),
+        rejected_by_subject=getattr(row, "rejected_by_subject", None),
+        rejected_at=getattr(row, "rejected_at", None),
+        decision_note=row.decision_note,
     )
 
 
@@ -154,6 +204,7 @@ async def ratify_proposal(
     body: RatifyRequest,
     db: SessionDep,
     sandbox: SandboxServiceDep,
+    acting: ActingAdminDep,
 ) -> dict:
     """The human act that makes a proposal real (FR-037).
 
@@ -168,7 +219,8 @@ async def ratify_proposal(
         db,
         run_id=body.run_id,
         agent_id=agent_id,
-        approved_by="admin",
+        acting=acting,
+        note=body.note,
         document=body.doc,
     )
     return {
@@ -177,5 +229,7 @@ async def ratify_proposal(
         "version": row.version,
         "status": row.status,
         "ratified_by": row.ratified_by,
+        "ratified_by_subject": row.ratified_by_subject,
         "ratified_at": row.ratified_at.isoformat() if row.ratified_at else None,
+        "note": row.decision_note,
     }

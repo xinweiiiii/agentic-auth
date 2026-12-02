@@ -1,5 +1,5 @@
 """The published API description must say which credential each operation needs, and the
-running app must agree with it (feature 013, OSS-1).
+running app must agree with it (feature 013).
 
 Three checks, so the declaration cannot drift from behaviour:
 

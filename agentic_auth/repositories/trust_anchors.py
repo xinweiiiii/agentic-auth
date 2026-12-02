@@ -71,7 +71,13 @@ async def append(
 
 
 async def revoke_current(
-    session: AsyncSession, agent_id: uuid.UUID, *, at: datetime, reason: str | None
+    session: AsyncSession,
+    agent_id: uuid.UUID,
+    *,
+    at: datetime,
+    reason: str | None,
+    by: str | None = None,
+    by_subject: str | None = None,
 ) -> TrustAnchor | None:
     """Set ``revoked_at`` on the live anchor. Returns the row, or ``None`` if none was live."""
     live = (
@@ -86,10 +92,12 @@ async def revoke_current(
     await session.execute(
         update(TrustAnchor)
         .where(TrustAnchor.id == live.id)
-        .values(revoked_at=at, revoke_reason=reason)
+        .values(revoked_at=at, revoke_reason=reason, revoked_by=by, revoked_by_subject=by_subject)
     )
     live.revoked_at = at
     live.revoke_reason = reason
+    live.revoked_by = by
+    live.revoked_by_subject = by_subject
     return live
 
 

@@ -8,6 +8,7 @@ invalid filter — including one that is only invalid in combination, like ``sin
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,10 +20,15 @@ from agentic_auth.schemas.audit import (
     AuditDecisionFilter,
     AuditDecisionListItem,
     AuditDecisionPage,
+    AuditFeedPage,
+    AuditFeedPageInfo,
     AuditPageInfo,
+    AuditSummary,
+    AuditSummaryQuery,
     TransactionFingerprint,
 )
 from agentic_auth.services.audit_cursor import decode_cursor, encode_cursor
+from agentic_auth.services.audit_feed import parse_after, position_of
 
 
 def parse_filters(raw: Mapping[str, str | None]) -> AuditDecisionFilter:
@@ -40,6 +46,39 @@ def parse_filters(raw: Mapping[str, str | None]) -> AuditDecisionFilter:
         raise QueryValidationError("invalid decision history filter", fields) from exc
 
 
+async def list_items(db: AsyncSession, rows: list[Any]) -> list[AuditDecisionListItem]:
+    """Rows as the API shows them: with the transaction fingerprint for privileged allows
+    (Phase 4) and the row's feed position (0.5.0)."""
+    fingerprints = await txn_repo.get_by_actions(db, [r.id for r in rows if r.privileged])
+    items = []
+    for row in rows:
+        update: dict[str, Any] = {"feed_position": position_of(row.txid, row.seq).encode()}
+        txn = fingerprints.get(row.id)
+        if txn is not None:
+            update["transaction"] = TransactionFingerprint.model_validate(txn)
+        items.append(AuditDecisionListItem.model_validate(row).model_copy(update=update))
+    return items
+
+
+async def feed_page(
+    db: AsyncSession,
+    *,
+    raw_filters: Mapping[str, str | None],
+    after: str | None,
+    limit: int,
+) -> AuditFeedPage:
+    """``GET /v1/audit/decisions/feed``: the audit log read forward, gap-free."""
+    filters = parse_filters(raw_filters)
+    position = parse_after(after)
+    rows, next_after, caught_up = await audit_repo.feed_page(
+        db, filters=filters, after=position, limit=limit
+    )
+    return AuditFeedPage(
+        data=await list_items(db, rows),
+        page=AuditFeedPageInfo(limit=limit, next_after=next_after.encode(), caught_up=caught_up),
+    )
+
+
 async def history_page(
     db: AsyncSession,
     *,
@@ -55,17 +94,33 @@ async def history_page(
     )
     next_cursor = encode_cursor(rows[-1].seq, hwm) if has_more and rows and hwm else None
     # Phase 4: the transaction fingerprint for any privileged allow on this page.
-    fingerprints = await txn_repo.get_by_actions(db, [r.id for r in rows if r.privileged])
-    items = []
-    for row in rows:
-        item = AuditDecisionListItem.model_validate(row)
-        txn = fingerprints.get(row.id)
-        if txn is not None:
-            item = item.model_copy(
-                update={"transaction": TransactionFingerprint.model_validate(txn)}
-            )
-        items.append(item)
+    items = await list_items(db, rows)
     return AuditDecisionPage(
         data=items,
         page=AuditPageInfo(next_cursor=next_cursor, limit=limit, as_of_seq=hwm),
+    )
+
+
+async def summary_for(db: AsyncSession, *, since: str | None, until: str | None) -> AuditSummary:
+    """``GET /v1/audit/summary``. Validated like the history filters, so a bad window
+    is the same ``422 validation_error`` naming the parameter."""
+    try:
+        window = AuditSummaryQuery.model_validate(
+            {k: v for k, v in {"since": since, "until": until}.items() if v is not None}
+        )
+    except ValidationError as exc:
+        fields = [
+            {"loc": ["query", str(e["loc"][0]) if e["loc"] else "since"], "msg": e["msg"]}
+            for e in exc.errors()
+        ]
+        raise QueryValidationError("invalid summary window", fields) from exc
+    decisions, denials, by_reason = await audit_repo.summary(
+        db, since=window.since, until=window.until
+    )
+    return AuditSummary(
+        since=window.since,
+        until=window.until,
+        decisions=decisions,
+        denials=denials,
+        by_deny_reason=by_reason,
     )

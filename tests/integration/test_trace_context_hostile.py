@@ -177,7 +177,7 @@ class TestInertness:
         ).json()["data"]
         assert len(rows) == 2
         # Everything except the per-row identity and timing must match exactly.
-        volatile = {"id", "action_id", "ts", "seq"}
+        volatile = {"id", "action_id", "ts", "seq", "feed_position"}
         significant = [{k: v for k, v in row.items() if k not in volatile} for row in rows]
         assert len(significant[0]) >= 15, "the comparison must not be vacuous"
         assert significant[0] == significant[1], "an inbound header changed the audit record"

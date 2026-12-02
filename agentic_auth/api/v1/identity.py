@@ -9,7 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from agentic_auth.api.deps import AdminDep, IdentityReaderDep, SessionDep
+from agentic_auth.api.deps import ActingAdminDep, AdminDep, IdentityReaderDep, SessionDep
 from agentic_auth.api.service_deps import AnchorCacheDep, RedisDep, RevocationServiceDep
 from agentic_auth.errors import NotFoundError, QueryValidationError
 from agentic_auth.repositories import agents as agents_repo
@@ -67,12 +67,13 @@ async def revoke_agent(
     db: SessionDep,
     redis: RedisDep,
     service: RevocationServiceDep,
+    acting: ActingAdminDep,
     body: RevokeRequest | None = None,
 ) -> RevokeOutcome:
     """Idempotent. Cuts off the anchor and every hop that would extend this agent's
     authority — checked at the next authorize and exchange, and by offline verifiers within
     their freshness window."""
-    return await service.revoke(db, redis, agent_id, body.reason if body else None)
+    return await service.revoke(db, redis, agent_id, body.reason if body else None, acting)
 
 
 @router.get(

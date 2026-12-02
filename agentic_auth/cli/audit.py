@@ -173,3 +173,81 @@ async def import_bundle(database_url: str, bundle: Any) -> Any:
             return await import_audit(db, bundle)
     finally:
         await engine.dispose()
+
+
+@audit_app.command("tail")
+def tail(
+    after: str = typer.Option(
+        "now", "--after", help="'start', 'now', or a position printed by a previous run"
+    ),
+    follow: bool = typer.Option(False, "--follow", "-f", help="Keep waiting for new rows"),
+    poll: float = typer.Option(1.0, "--poll", help="Seconds between polls when caught up"),
+    agent: str | None = typer.Option(None, "--agent"),
+    outcome: str | None = typer.Option(None, "--outcome"),
+    deny_reason: str | None = typer.Option(None, "--deny-reason"),
+    target: str | None = typer.Option(None, "--target"),
+    data_class: str | None = typer.Option(None, "--data-class"),
+    policy_version: int | None = typer.Option(None, "--policy-version"),
+    base_url: str = typer.Option("http://localhost:8000", "--url"),
+    token: str = typer.Option(
+        ..., "--token", envvar=["AGENTIC_AUTH_AUDIT_READ_TOKEN", "AGENTIC_AUTH_ADMIN_TOKEN"]
+    ),
+) -> None:
+    """Print audit decisions as JSON lines, oldest first, without ever skipping one.
+
+    Reads ``GET /v1/audit/decisions/feed``. On exit (including Ctrl-C) the position to resume
+    from is printed to stderr as ``resume: <position>``; pass it back with ``--after``.
+    """
+    import sys
+
+    from agentic_auth.sdk import AgenticAuthClient
+
+    filters = {
+        "agent": agent,
+        "outcome": outcome,
+        "deny_reason": deny_reason,
+        "target": target,
+        "data_class": data_class,
+        "policy_version": None if policy_version is None else str(policy_version),
+    }
+    position = after
+
+    async def _run() -> None:
+        nonlocal position
+        async with AgenticAuthClient(base_url, audit_token=token) as client:
+            while True:
+                page = await client.audit.feed(after=position, limit=200, **filters)
+                for row in page["data"]:
+                    sys.stdout.write(json.dumps(row, separators=(",", ":")) + "\n")
+                sys.stdout.flush()
+                position = page["page"]["next_after"]
+                if page["page"]["caught_up"]:
+                    if not follow:
+                        return
+                    await asyncio.sleep(poll)
+
+    try:
+        asyncio.run(_run())
+    except KeyboardInterrupt:
+        pass
+    finally:
+        typer.echo(f"resume: {position}", err=True)
+
+
+@audit_app.command("summary")
+def summary(
+    since: str = typer.Option(..., "--since", help="ISO 8601 with a timezone"),
+    until: str = typer.Option(..., "--until", help="ISO 8601 with a timezone"),
+    base_url: str = typer.Option("http://localhost:8000", "--url"),
+    token: str = typer.Option(
+        ..., "--token", envvar=["AGENTIC_AUTH_AUDIT_READ_TOKEN", "AGENTIC_AUTH_ADMIN_TOKEN"]
+    ),
+) -> None:
+    """Decisions, denials, and denials by reason for a window of at most 90 days."""
+    from agentic_auth.sdk import AgenticAuthClient
+
+    async def _run() -> dict[str, Any]:
+        async with AgenticAuthClient(base_url, audit_token=token) as client:
+            return await client.audit.summary(since=since, until=until)
+
+    rprint(json.dumps(asyncio.run(_run()), indent=2))

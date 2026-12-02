@@ -146,9 +146,17 @@ class AgenticAuthClient:
         identity_key: AgentKey | None = None,
         agent_name: str | None = None,
         guarantee: Guarantee = Guarantee.FULL,
+        acting_admin: str | None = None,
     ) -> None:
         if bool(identity_key) != bool(agent_name):
             raise ValueError("identity_key and agent_name must be given together")
+        # 0.5.0: "<issuer>|<subject>|<display name>" of the person admin writes are made for.
+        # Validated here so a typo fails at construction, not on the first revoke.
+        if acting_admin is not None:
+            from agentic_auth.services.acting_admin import ActingAdmin
+
+            ActingAdmin.parse(acting_admin)
+        self._acting_admin = acting_admin
         # Phase 5. The in-process client decides every hop before dispatch, so `full` is
         # accurate. Overridable only so an embedding that knows it is weaker can say so.
         self._guarantee = guarantee
@@ -168,7 +176,7 @@ class AgenticAuthClient:
         # read-only tokens fall back to the admin token, which every route also accepts —
         # so one credential works in a notebook and three work in production.
         transport = Transport(self._client, self._base_url, self._timeout)
-        self.admin = AdminPlane(transport, admin_token)
+        self.admin = AdminPlane(transport, admin_token, acting_admin)
         self.audit = AuditPlane(transport, audit_token or admin_token)
         self.identity = IdentityPlane(transport, identity_token or audit_token or admin_token)
         self._transport = transport
@@ -218,6 +226,11 @@ class AgenticAuthClient:
 
     def _admin_headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._admin_token}"} if self._admin_token else {}
+
+    def _acting_headers(self) -> dict[str, str]:
+        from agentic_auth.sdk.planes import ACTING_ADMIN_HEADER
+
+        return {ACTING_ADMIN_HEADER: self._acting_admin} if self._acting_admin else {}
 
     def _record(
         self, acting_agent: str | None, target: str, outcome: str, reason: str | None
@@ -302,7 +315,7 @@ class AgenticAuthClient:
         """Admin: revoke an agent's trust anchor and every chain built on it."""
         response = await self._client.post(
             f"{self._base_url}/v1/agents/{agent_id}/revoke",
-            headers=self._admin_headers(),
+            headers={**self._admin_headers(), **self._acting_headers()},
             json={"reason": reason} if reason else {},
             timeout=self._timeout,
         )

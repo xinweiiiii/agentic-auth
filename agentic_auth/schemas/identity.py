@@ -113,6 +113,10 @@ class RevokeOutcome(BaseModel):
     status: Literal["revoked"]
     trust_anchor_version: int
     revoked_at: datetime
+    # 0.5.0. Display name (or "admin") and issuer|subject of whoever revoked. Null for an
+    # agent revoked before 0.5.0, when nobody recorded it.
+    revoked_by: str | None = None
+    revoked_by_subject: str | None = None
 
 
 class AgentIdentityRead(BaseModel):

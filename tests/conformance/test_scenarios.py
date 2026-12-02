@@ -334,6 +334,127 @@ async def test_s12_reconciliation_rejects_with_a_diff(request, deployment) -> No
     t.save()
 
 
+async def test_s13_admin_actions_name_the_acting_person(request, deployment) -> None:
+    """0.5.0: an admin write made for a named person records that person, and an
+    unnamed one still records ``admin``, the same on both deployments."""
+    from agentic_auth.sdk import AgenticAuthClient
+
+    t = _t(request, deployment)
+    deployment.flags(taint_enforcement_enabled=False)
+    await deployment.register(bank_docs(widened=True))
+    for name in (BALANCE_AGENT, SUPPORT_AGENT):
+        await deployment.enroll(name, AgentKey.generate())
+    base = deployment.sdk
+    named = AgenticAuthClient(
+        base._base_url,  # noqa: SLF001 - same deployment, one extra header
+        admin_token=base._admin_token,  # noqa: SLF001
+        client=base._client,  # noqa: SLF001
+        acting_admin="https://idp.example|u42|Dana Ops",
+    )
+    first = await named.revoke(await base.admin.agent_id(BALANCE_AGENT), reason="leaked")
+    second = await base.revoke(await base.admin.agent_id(SUPPORT_AGENT))
+    assert (first["revoked_by"], first["revoked_by_subject"]) == (
+        "Dana Ops",
+        "https://idp.example|u42",
+    )
+    assert (second["revoked_by"], second["revoked_by_subject"]) == ("admin", None)
+    t.add("revoke:named", {k: first[k] for k in ("status", "revoked_by", "revoked_by_subject")})
+    t.add("revoke:unnamed", {k: second[k] for k in ("status", "revoked_by", "revoked_by_subject")})
+    t.save()
+
+
+async def test_s14_the_feed_reads_forward_and_resumes(request, deployment) -> None:
+    """0.5.0: the forward feed returns every decision oldest first, and resuming from a
+    position returns exactly what came after it, the same on both deployments."""
+    t = _t(request, deployment)
+    await deployment.register(chain_docs())
+    sdk = deployment.sdk
+    start = (await sdk.audit.feed(after="now"))["page"]["next_after"]
+    session = await sdk.consent(scope=ORCHESTRATOR, user_sub=USER)
+    ctx = session.context()
+    for target, data_class in (
+        (f"agent://{KB_SEARCH}", "kb.internal"),
+        (f"agent://{SUMMARIZER}", "account.read"),
+    ):
+        _, ctx = await sdk.hop(ctx, target=target, data_class=data_class)
+    await _denied(sdk.authorize(ctx, target=f"agent://{ORCHESTRATOR}", data_class="kb.internal"))
+
+    first = await sdk.audit.feed(after=start, limit=2)
+    rest = await sdk.audit.feed(after=first["page"]["next_after"])
+    rows = first["data"] + rest["data"]
+    seqs = [r["seq"] for r in rows]
+    assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
+    assert rest["page"]["caught_up"] is True
+    newest_first = {"data": list(reversed(rows))}
+    t.add("feed", audit_view(newest_first))
+    t.add("pages", [len(first["data"]), len(rest["data"])])
+    t.save()
+
+
+async def test_s15_step_up_challenges_are_listed_never_exposed(request, deployment) -> None:
+    """0.5.0: a raised challenge is listed as pending, then as approved once the human
+    answers it, and the listing never carries the challenge id. Same on both deployments."""
+    t = _t(request, deployment)
+    deployment.flags(
+        consent_granularity_enabled=True, step_up_enabled=True, taint_enforcement_enabled=False
+    )
+    await deployment.register(bank_docs(widened=True, trust_kb=True))
+    sdk = deployment.sdk
+    session = await sdk.consent(scope=BANK_ASSISTANT, user_sub=USER, data_classes=["account.read"])
+    _, ctx = await sdk.hop(
+        session.context(), target=f"agent://{BALANCE_AGENT}", data_class="account.read"
+    )
+    denied = await _denied(
+        sdk.authorize(ctx, target=f"agent://{SUPPORT_AGENT}", data_class="kb.internal")
+    )
+    assert denied.challenge is not None
+    secret = denied.challenge["challenge_id"]
+
+    pending = (await sdk.audit.step_ups())["data"]
+    assert [i["status"] for i in pending] == ["pending"]
+    assert secret not in str(pending)
+    await sdk.approve(denied.challenge, credential=deployment.human_credential("alice"))
+    approved = (await sdk.audit.step_ups(status="approved"))["data"]
+    assert len(approved) == 1 and (await sdk.audit.step_ups())["data"] == []
+
+    keep = ("status", "requested_scope", "target", "reason", "blocked_hop")
+    t.add("pending", [{k: i[k] for k in keep} for i in pending])
+    t.add("approved", [{k: i[k] for k in keep} for i in approved])
+    t.save()
+
+
+async def test_s16_audit_filters_and_summary(request, deployment) -> None:
+    """0.5.0: filters by target, data class and policy version, and the summary
+    counts, agree between deployments."""
+    from datetime import UTC, datetime, timedelta
+
+    t = _t(request, deployment)
+    await deployment.register(chain_docs())
+    sdk = deployment.sdk
+    session = await sdk.consent(scope=ORCHESTRATOR, user_sub=USER)
+    ctx = session.context()
+    for target, data_class in (
+        (f"agent://{KB_SEARCH}", "kb.internal"),
+        (f"agent://{SUMMARIZER}", "account.read"),
+    ):
+        _, ctx = await sdk.hop(ctx, target=target, data_class=data_class)
+    await _denied(sdk.authorize(ctx, target=f"agent://{ORCHESTRATOR}", data_class="kb.internal"))
+
+    by_target = await sdk.audit.decisions(target=f"agent://{SUMMARIZER}")
+    by_class = await sdk.audit.decisions(data_class="kb.internal")
+    by_version = await sdk.audit.decisions(policy_version=session.policy_version)
+    now = datetime.now(UTC)
+    summary = await sdk.audit.summary(
+        since=(now - timedelta(hours=1)).isoformat(), until=(now + timedelta(minutes=1)).isoformat()
+    )
+    assert summary["decisions"] == len(by_version["data"]) >= 3
+    assert summary["denials"] == 1
+    t.add("by_target", audit_view(by_target))
+    t.add("by_class", audit_view(by_class))
+    t.add("summary", {k: summary[k] for k in ("decisions", "denials", "by_deny_reason")})
+    t.save()
+
+
 def test_taint_is_a_recognised_label() -> None:
     """Guards the Taint import used by the transcript's grant view."""
     assert Taint.UNTRUSTED_EXTERNAL.value == "untrusted_external"
