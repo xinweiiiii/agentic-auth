@@ -9,6 +9,7 @@ require_extra("agentic_auth.cli", "drift", "typer", "rich", "yaml", "httpx", "pr
 import typer
 
 from agentic_auth.cli.audit import audit_app
+from agentic_auth.cli.consent import consent_app
 from agentic_auth.cli.drift import drift_app
 from agentic_auth.cli.identity import app as identity_app
 from agentic_auth.cli.manifest import manifest_app
@@ -20,6 +21,7 @@ app.add_typer(audit_app, name="audit")
 app.add_typer(drift_app, name="drift")
 app.add_typer(identity_app, name="identity")
 app.add_typer(sandbox_app, name="sandbox")
+app.add_typer(consent_app, name="consent")
 
 
 def main() -> None:

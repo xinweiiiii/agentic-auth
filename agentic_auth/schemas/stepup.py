@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -90,3 +91,38 @@ class PartialOutcome(BaseModel):
     blocked_target: str
     reason: DenyReason
     recoverable: bool
+
+
+class StepUpChallengeListItem(BaseModel):
+    """A step-up challenge as operators may see it (0.5.0). Never the challenge id or anything
+    derived from it: that id completes the challenge."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: uuid.UUID
+    session_id: uuid.UUID
+    blocked_action_id: uuid.UUID
+    # Null for an answer to a challenge raised before 0.5.0, which was never recorded.
+    blocked_hop: int | None
+    requested_scope: str
+    target: str
+    reason: str | None
+    status: Literal["pending", "approved", "declined", "expired"]
+    created_at: datetime
+    expires_at: datetime | None
+    decided_by: str | None
+    decided_at: datetime | None
+
+
+class StepUpListPageInfo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    next_cursor: str | None
+    limit: int
+
+
+class StepUpListPage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    data: list[StepUpChallengeListItem]
+    page: StepUpListPageInfo

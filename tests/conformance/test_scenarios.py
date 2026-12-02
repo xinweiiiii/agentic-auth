@@ -391,6 +391,38 @@ async def test_s14_the_feed_reads_forward_and_resumes(request, deployment) -> No
     t.save()
 
 
+async def test_s15_step_up_challenges_are_listed_never_exposed(request, deployment) -> None:
+    """0.5.0 (OSS-5b): a raised challenge is listed as pending, then as approved once the human
+    answers it, and the listing never carries the challenge id. Same on both deployments."""
+    t = _t(request, deployment)
+    deployment.flags(
+        consent_granularity_enabled=True, step_up_enabled=True, taint_enforcement_enabled=False
+    )
+    await deployment.register(bank_docs(widened=True, trust_kb=True))
+    sdk = deployment.sdk
+    session = await sdk.consent(scope=BANK_ASSISTANT, user_sub=USER, data_classes=["account.read"])
+    _, ctx = await sdk.hop(
+        session.context(), target=f"agent://{BALANCE_AGENT}", data_class="account.read"
+    )
+    denied = await _denied(
+        sdk.authorize(ctx, target=f"agent://{SUPPORT_AGENT}", data_class="kb.internal")
+    )
+    assert denied.challenge is not None
+    secret = denied.challenge["challenge_id"]
+
+    pending = (await sdk.audit.step_ups())["data"]
+    assert [i["status"] for i in pending] == ["pending"]
+    assert secret not in str(pending)
+    await sdk.approve(denied.challenge, credential=deployment.human_credential("alice"))
+    approved = (await sdk.audit.step_ups(status="approved"))["data"]
+    assert len(approved) == 1 and (await sdk.audit.step_ups())["data"] == []
+
+    keep = ("status", "requested_scope", "target", "reason", "blocked_hop")
+    t.add("pending", [{k: i[k] for k in keep} for i in pending])
+    t.add("approved", [{k: i[k] for k in keep} for i in approved])
+    t.save()
+
+
 def test_taint_is_a_recognised_label() -> None:
     """Guards the Taint import used by the transcript's grant view."""
     assert Taint.UNTRUSTED_EXTERNAL.value == "untrusted_external"

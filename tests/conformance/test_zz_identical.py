@@ -28,6 +28,7 @@ SCENARIOS = [
     "test_s12_reconciliation_rejects_with_a_diff",
     "test_s13_admin_actions_name_the_acting_person",
     "test_s14_the_feed_reads_forward_and_resumes",
+    "test_s15_step_up_challenges_are_listed_never_exposed",
 ]
 
 

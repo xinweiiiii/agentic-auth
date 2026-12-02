@@ -201,10 +201,42 @@ class StepUpService:
 
         if redis is not None:
             await redis.set(challenge_key(challenge_id), pending.dumps(), ex=self._ttl)
+        await self._record_raised(db, pending)
         get_metrics().step_up_challenges.labels(reason=reason.value).inc()
         return pending.as_read()
 
     # -- answering ---------------------------------------------------------------
+
+    @staticmethod
+    async def _record_raised(db: AsyncSession, pending: PendingChallenge) -> None:
+        """The public facts about a raised challenge, so it can be listed (0.5.0).
+
+        Never the challenge id: only its hash, the same join key ``step_up_grants`` keeps.
+        Best effort by design: the challenge itself lives in Redis and works without this row,
+        and a refusal that raised it must never become an error because the listing could not
+        be written. A failure is logged (without the id) and the listing simply lacks it.
+        """
+        from agentic_auth.models import StepUpChallengeRecord
+        from agentic_auth.repositories import step_up_challenges as challenges_repo
+
+        try:
+            async with db.begin_nested():
+                await challenges_repo.insert(
+                    db,
+                    StepUpChallengeRecord(
+                        challenge_hash=hash_challenge(pending.challenge_id),
+                        session_id=uuid.UUID(pending.session_id),
+                        blocked_action_id=uuid.UUID(pending.blocked_action_id),
+                        blocked_hop=pending.blocked_hop,
+                        data_class=pending.data_class,
+                        target=pending.target,
+                        reason=pending.reason,
+                        expires_at=pending.expires_at,
+                    ),
+                )
+            await db.commit()
+        except Exception:  # noqa: BLE001 - see the docstring: never fail the refusal
+            logger.warning("could not record a raised step-up challenge for the listing")
 
     async def complete(
         self,
