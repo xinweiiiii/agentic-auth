@@ -125,6 +125,18 @@ paths:
           in: query
           description: "Defaults to now. Must not be before `since`."
           schema: { type: string, format: date-time }
+        - name: target
+          in: query
+          description: "0.5.0. Exact match on the target ref."
+          schema: { type: string, maxLength: 512 }
+        - name: data_class
+          in: query
+          description: "0.5.0. Exact match."
+          schema: { type: string, maxLength: 128 }
+        - name: policy_version
+          in: query
+          description: "0.5.0. Exact match."
+          schema: { type: integer, minimum: 1 }
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
@@ -151,6 +163,37 @@ paths:
                   code: validation_error
                   message: since must not be after until
                   details: { fields: [ { loc: [query, since], msg: "must not be after until" } ] }
+
+  /v1/audit/summary:
+    get:
+      tags: [audit]
+      summary: Decision and denial counts for a time window (0.5.0)
+      description: Counts rows with `since <= ts < until`. Both ends required; at most 90 days.
+      security: [{ auditReader: [] }]
+      parameters:
+        - { name: since, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: until, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: The counts
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [since, until, decisions, denials, by_deny_reason]
+                properties:
+                  since: { type: string, format: date-time }
+                  until: { type: string, format: date-time }
+                  decisions: { type: integer }
+                  denials: { type: integer }
+                  by_deny_reason: { type: object, additionalProperties: { type: integer } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422':
+          description: A missing, unordered or over-long window, or a timestamp without a timezone.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /v1/audit/decisions/feed:
     get:

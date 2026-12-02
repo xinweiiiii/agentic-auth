@@ -82,6 +82,28 @@ async def test_round_trip(scratch_database) -> None:  # noqa: F811
         == 1
     )
 
+    # 0013: filter and summary indexes, all valid; the plain ts index replaced
+    for name in (
+        "ix_audit_decisions_target_seq",
+        "ix_audit_decisions_data_class_seq",
+        "ix_audit_decisions_policy_version_seq",
+        "ix_audit_decisions_ts_cover",
+    ):
+        assert (
+            await _scalar(
+                scratch_database,
+                "SELECT indisvalid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+                f"WHERE c.relname = '{name}'",
+            )
+            is True
+        ), name
+    assert (
+        await _scalar(
+            scratch_database, "SELECT 1 FROM pg_indexes WHERE indexname = 'ix_audit_decisions_ts'"
+        )
+        is None
+    )
+
     _alembic(scratch_database, "downgrade", BEFORE)
     assert "ratified_by_subject" not in await _columns(scratch_database, "manifests")
     assert "revoked_by" not in await _columns(scratch_database, "trust_anchors")

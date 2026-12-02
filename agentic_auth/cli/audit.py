@@ -185,6 +185,9 @@ def tail(
     agent: str | None = typer.Option(None, "--agent"),
     outcome: str | None = typer.Option(None, "--outcome"),
     deny_reason: str | None = typer.Option(None, "--deny-reason"),
+    target: str | None = typer.Option(None, "--target"),
+    data_class: str | None = typer.Option(None, "--data-class"),
+    policy_version: int | None = typer.Option(None, "--policy-version"),
     base_url: str = typer.Option("http://localhost:8000", "--url"),
     token: str = typer.Option(
         ..., "--token", envvar=["AGENTIC_AUTH_AUDIT_READ_TOKEN", "AGENTIC_AUTH_ADMIN_TOKEN"]
@@ -199,7 +202,14 @@ def tail(
 
     from agentic_auth.sdk import AgenticAuthClient
 
-    filters = {"agent": agent, "outcome": outcome, "deny_reason": deny_reason}
+    filters = {
+        "agent": agent,
+        "outcome": outcome,
+        "deny_reason": deny_reason,
+        "target": target,
+        "data_class": data_class,
+        "policy_version": None if policy_version is None else str(policy_version),
+    }
     position = after
 
     async def _run() -> None:
@@ -222,3 +232,22 @@ def tail(
         pass
     finally:
         typer.echo(f"resume: {position}", err=True)
+
+
+@audit_app.command("summary")
+def summary(
+    since: str = typer.Option(..., "--since", help="ISO 8601 with a timezone"),
+    until: str = typer.Option(..., "--until", help="ISO 8601 with a timezone"),
+    base_url: str = typer.Option("http://localhost:8000", "--url"),
+    token: str = typer.Option(
+        ..., "--token", envvar=["AGENTIC_AUTH_AUDIT_READ_TOKEN", "AGENTIC_AUTH_ADMIN_TOKEN"]
+    ),
+) -> None:
+    """Decisions, denials, and denials by reason for a window of at most 90 days."""
+    from agentic_auth.sdk import AgenticAuthClient
+
+    async def _run() -> dict[str, Any]:
+        async with AgenticAuthClient(base_url, audit_token=token) as client:
+            return await client.audit.summary(since=since, until=until)
+
+    rprint(json.dumps(asyncio.run(_run()), indent=2))

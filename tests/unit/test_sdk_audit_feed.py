@@ -58,3 +58,58 @@ async def test_tail_yields_in_order_and_tracks_its_position() -> None:
     assert got == ["a1", "a2", "a3"]
     assert tail.position == "p3"
     assert afters == ["p0", "p2", "p2"]
+
+
+async def test_summary_and_new_filters() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        if request.url.path.endswith("/summary"):
+            return httpx.Response(200, json={"decisions": 3, "denials": 1, "by_deny_reason": {}})
+        return httpx.Response(200, json={"data": [], "page": {"next_cursor": None}})
+
+    sdk = AgenticAuthClient(
+        "http://cp.test",
+        audit_token="r",
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    body = await sdk.audit.summary(since="2026-12-01T00:00:00Z", until="2026-12-02T00:00:00Z")
+    assert body["decisions"] == 3
+    await sdk.audit.decisions(target="mcp://x", data_class="d", policy_version=4)
+    q = seen[1].url.params
+    assert (q["target"], q["data_class"], q["policy_version"]) == ("mcp://x", "d", "4")
+
+
+def test_cli_summary(monkeypatch) -> None:
+    import json as _json
+
+    from typer.testing import CliRunner
+
+    from agentic_auth.cli import app
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["since"].startswith("2026")
+        return httpx.Response(
+            200, json={"decisions": 9, "denials": 2, "by_deny_reason": {"OUT_OF_SCOPE": 2}}
+        )
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda *a, **k: real(*a, transport=httpx.MockTransport(handler), **k)
+    )
+    r = CliRunner().invoke(
+        app,
+        [
+            "audit",
+            "summary",
+            "--since",
+            "2026-12-01T00:00:00Z",
+            "--until",
+            "2026-12-02T00:00:00Z",
+            "--token",
+            "t",
+        ],
+    )
+    assert r.exit_code == 0, r.output
+    assert _json.loads(r.stdout)["denials"] == 2
