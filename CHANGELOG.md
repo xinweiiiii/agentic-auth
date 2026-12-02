@@ -13,11 +13,31 @@ versioning](https://semver.org/spec/v2.0.0.html).
   `enrollToken`, `consentToken`, `humanIdToken`, `hopToken`), and `security: []` on the
   public ones. The declaration is generated from the checks each route runs, and a test
   holds the two together.
+- **Admin actions name the person who took them.** Ratify, revoke (and, below, reject)
+  accept an optional `Agentic-Auth-Acting-Admin: <issuer>|<subject>|<display name>` header
+  when made with the admin token. The record keeps the display name in `ratified_by` /
+  `revoked_by` and the `issuer|subject` in the new `*_by_subject` fields; without the header it
+  says `admin`, as before. The header attributes and never authorises; with any other token it
+  is ignored, logged without its value, and counted in `agentic_auth_acting_admin_ignored`.
+  CLI: `--acting-admin` (or `AGENTIC_AUTH_ACTING_ADMIN`) on `sandbox ratify` and
+  `identity revoke`. SDK: `AgenticAuthClient(..., acting_admin=...)`, and
+  `admin.ratify_proposal()`.
+- Ratify now keeps the optional `note` it always accepted, returned as `note` and on the
+  proposal read as `decision_note`.
 
 ### Changed
 
 - The API description no longer carries a single global `bearerAuth` requirement; each
   operation states its own.
+- A second decision on a cold-start proposal is refused with `409 proposal_already_decided`
+  (was `409 already_ratified`), and `details` names who decided it, when, and how. The decision
+  is now a single conditional update, so two concurrent ratifies can no longer both succeed.
+- Ratifying the proposal of a revoked agent is refused with `409 agent_revoked`.
+- `GET /v1/agents/{id}/proposed-manifest` reports the proposal's real `status` (`proposed`,
+  `ratified` or `rejected`; it always said `proposed`) and who decided it.
+- **Embedded stores** created by 0.4.x are refused, as with 0.4.0's upgrade: 0.5.0 adds columns
+  that creating missing tables cannot add. Re-create the store (`agentic-auth` embedded stores
+  are for development and testing); server deployments migrate with `alembic upgrade head`.
 
 ## [0.4.0] - 2026-11-27
 

@@ -26,6 +26,7 @@ from agentic_auth.schemas.identity import (
     RevocationPage,
     RevokeOutcome,
 )
+from agentic_auth.services.acting_admin import ActingAdmin, recorded_by
 from agentic_auth.services.anchors import AnchorCache
 from agentic_auth.services.metrics import get_metrics
 
@@ -40,7 +41,12 @@ class RevocationService:
         self._anchors = anchors
 
     async def revoke(
-        self, db: AsyncSession, redis: Redis | None, agent_id: uuid.UUID, reason: str | None
+        self,
+        db: AsyncSession,
+        redis: Redis | None,
+        agent_id: uuid.UUID,
+        reason: str | None,
+        acting: ActingAdmin | None = None,
     ) -> RevokeOutcome:
         agent = await agents_repo.get_by_id(db, agent_id)
         if agent is None:
@@ -50,15 +56,21 @@ class RevocationService:
             raise NotEnrolled(f"agent {agent.name} has no trust anchor")
 
         if agent.status == "revoked" and current.revoked_at is not None:
-            # Idempotent: the same body, no second write, no second count.
+            # Idempotent: the same body, no second write, no second count. The first revoker
+            # stays the revoker.
             return RevokeOutcome(
                 status="revoked",
                 trust_anchor_version=current.version,
                 revoked_at=current.revoked_at,
+                revoked_by=current.revoked_by,
+                revoked_by_subject=current.revoked_by_subject,
             )
 
         now = datetime.now(UTC)
-        live = await anchors_repo.revoke_current(db, agent.id, at=now, reason=reason)
+        by, by_subject = recorded_by(acting)
+        live = await anchors_repo.revoke_current(
+            db, agent.id, at=now, reason=reason, by=by, by_subject=by_subject
+        )
         version = live.version if live is not None else current.version
         await agents_repo.set_status(
             db,
@@ -73,7 +85,13 @@ class RevocationService:
         await self._anchors.invalidate(agent.name)
         await self._add_revoked(redis, agent.name)
         get_metrics().revocations.inc()
-        return RevokeOutcome(status="revoked", trust_anchor_version=version, revoked_at=now)
+        return RevokeOutcome(
+            status="revoked",
+            trust_anchor_version=version,
+            revoked_at=now,
+            revoked_by=by,
+            revoked_by_subject=by_subject,
+        )
 
     # -- the revoked set -----------------------------------------------------------------
 

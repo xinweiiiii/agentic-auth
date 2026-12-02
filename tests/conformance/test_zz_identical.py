@@ -26,6 +26,7 @@ SCENARIOS = [
     "test_s10_chain_query_reaches_the_consenting_human",
     "test_s11_audit_rows_are_append_only",
     "test_s12_reconciliation_rejects_with_a_diff",
+    "test_s13_admin_actions_name_the_acting_person",
 ]
 
 

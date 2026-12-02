@@ -50,6 +50,12 @@ def revoke(
     base_url: str = typer.Option("http://localhost:8000", "--base-url"),
     admin_token: str = typer.Option(..., "--admin-token", envvar="AGENTIC_AUTH_ADMIN_TOKEN"),
     reason: str | None = typer.Option(None, "--reason"),
+    acting_admin: str | None = typer.Option(
+        None,
+        "--acting-admin",
+        envvar="AGENTIC_AUTH_ACTING_ADMIN",
+        help="'<issuer>|<subject>|<display name>' of the person this revocation is made for",
+    ),
 ) -> None:
     """Revoke an agent's trust anchor (admin)."""
     import asyncio
@@ -57,7 +63,9 @@ def revoke(
     from agentic_auth.sdk.client import AgenticAuthClient
 
     async def _run() -> dict:
-        async with AgenticAuthClient(base_url, admin_token=admin_token) as client:
+        async with AgenticAuthClient(
+            base_url, admin_token=admin_token, acting_admin=acting_admin
+        ) as client:
             return await client.revoke(agent_id, reason=reason)
 
     rprint(json.dumps(asyncio.run(_run()), indent=2, default=str))

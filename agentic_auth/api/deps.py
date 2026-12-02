@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 from typing import Annotated
 
 from fastapi import Depends, Header, Query
@@ -12,7 +13,10 @@ from agentic_auth.config import get_settings
 from agentic_auth.db import get_session
 from agentic_auth.errors import UnauthorizedError
 from agentic_auth.schemas.common import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, PaginationParams
+from agentic_auth.services.acting_admin import ActingAdmin
 from agentic_auth.services.tokens.profile import VerifiedToken
+
+_logger = logging.getLogger(__name__)
 
 
 async def require_admin(authorization: Annotated[str | None, Header()] = None) -> None:
@@ -172,3 +176,33 @@ ConsenterDep = Depends(require_consenter)
 IdentityReaderDep = Depends(require_identity_reader)
 ConsentingHumanDep = Annotated[str, Depends(require_consenting_human)]
 PaginationDep = Annotated[PaginationParams, Depends(pagination_params)]
+
+
+async def acting_admin(
+    authorization: Annotated[str | None, Header()] = None,
+    acting: Annotated[str | None, Header(alias="Agentic-Auth-Acting-Admin")] = None,
+) -> ActingAdmin | None:
+    """The person an admin write is made for, or ``None`` (feature 013, OSS-2).
+
+    Honoured only with the admin token. With any other credential the header is ignored and
+    never recorded as the actor; the attempt is logged (without its value) and counted. A
+    malformed value under the admin token is a 422 and nothing changes. Route-level auth runs
+    separately: this dependency never authorises anything.
+    """
+    if acting is None:
+        return None
+    token = (authorization or "").removeprefix("Bearer ").strip()
+    if (
+        not authorization
+        or not authorization.startswith("Bearer ")
+        or not hmac.compare_digest(token.encode(), get_settings().admin_token.encode())
+    ):
+        from agentic_auth.services.metrics import get_metrics
+
+        _logger.warning("acting-admin header ignored: not presented with the admin token")
+        get_metrics().acting_admin_ignored.inc()
+        return None
+    return ActingAdmin.parse(acting)
+
+
+ActingAdminDep = Annotated[ActingAdmin | None, Depends(acting_admin)]

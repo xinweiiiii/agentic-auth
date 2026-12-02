@@ -1,0 +1,44 @@
+"""The 0.5.0 migrations upgrade, downgrade and upgrade again on PostgreSQL (feature 013).
+
+Runs the migrations a deployment actually applies, in a throwaway database, because the rest of
+the suite builds its schema with ``create_all``. Each story's migration adds its own checks.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from tests.integration.test_migration_0008 import _alembic, _columns, scratch_database  # noqa: F401
+
+BEFORE = "0008_mcp_oauth_baseline"
+
+
+async def _scalar(url: str, sql: str):
+    engine = create_async_engine(url)
+    try:
+        async with engine.connect() as conn:
+            return (await conn.execute(text(sql))).scalar()
+    finally:
+        await engine.dispose()
+
+
+async def test_round_trip(scratch_database) -> None:  # noqa: F811
+    _alembic(scratch_database, "upgrade", "head")
+    # 0009: attribution
+    assert {"ratified_by_subject", "decision_note"} <= await _columns(scratch_database, "manifests")
+    assert {"revoked_by", "revoked_by_subject"} <= await _columns(scratch_database, "trust_anchors")
+    assert (
+        await _scalar(
+            scratch_database,
+            "SELECT 1 FROM pg_constraint WHERE conname = 'ck_trust_anchors_revoker_iff_revoked'",
+        )
+        == 1
+    )
+
+    _alembic(scratch_database, "downgrade", BEFORE)
+    assert "ratified_by_subject" not in await _columns(scratch_database, "manifests")
+    assert "revoked_by" not in await _columns(scratch_database, "trust_anchors")
+
+    _alembic(scratch_database, "upgrade", "head")
+    assert "revoked_by_subject" in await _columns(scratch_database, "trust_anchors")

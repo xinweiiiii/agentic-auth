@@ -93,7 +93,8 @@ class ProposedManifestRead(BaseModel):
     manifest_id: uuid.UUID
     agent_id: uuid.UUID
     run_id: uuid.UUID
-    status: Literal["proposed"]
+    # "proposed" until decided (the only value before 0.5.0), then how it was decided.
+    status: Literal["proposed", "ratified", "rejected"]
     doc: dict[str, Any]
     covers_no_behaviour: bool = Field(
         description=(
@@ -102,6 +103,14 @@ class ProposedManifestRead(BaseModel):
             "nothing' are the same document and completely different facts (FR-041)."
         )
     )
+    # 0.5.0. Who decided, when, and why; all null while the proposal is pending.
+    ratified_by: str | None = None
+    ratified_by_subject: str | None = None
+    ratified_at: datetime | None = None
+    rejected_by: str | None = None
+    rejected_by_subject: str | None = None
+    rejected_at: datetime | None = None
+    decision_note: str | None = None
 
 
 class RatifyRequest(BaseModel):

@@ -65,6 +65,9 @@ class ControlPlaneMetrics:
     # reason=subject_token_required|subject_token_invalid|subject_mismatch|idp_unavailable|
     #        client_not_authorized
     consent_refusals: Counter
+    # -- 0.5.0: admin and audit API (feature 013) --
+    # An acting-person header sent with a token other than the admin token: ignored, counted.
+    acting_admin_ignored: Counter
     # -- Phase 6: the observability layer --
     # The layer observing itself, so telemetry loss and telemetry posture are both visible.
     # cause=malformed|absent|baggage_dropped
@@ -204,6 +207,11 @@ def build_control_plane_metrics(registry: CollectorRegistry | None = None) -> Co
             "Consent requests refused before a session existed, by reason. No session and no "
             "audit row exists for these, so this and the log are their only record",
             ["reason"],
+            registry=registry,
+        ),
+        acting_admin_ignored=Counter(
+            "agentic_auth_acting_admin_ignored",
+            "Acting-person headers ignored because the request did not use the admin token",
             registry=registry,
         ),
         trace_context_rejected=Counter(

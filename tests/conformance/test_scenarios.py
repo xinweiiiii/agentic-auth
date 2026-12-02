@@ -334,6 +334,35 @@ async def test_s12_reconciliation_rejects_with_a_diff(request, deployment) -> No
     t.save()
 
 
+async def test_s13_admin_actions_name_the_acting_person(request, deployment) -> None:
+    """0.5.0 (OSS-2): an admin write made for a named person records that person, and an
+    unnamed one still records ``admin``, the same on both deployments."""
+    from agentic_auth.sdk import AgenticAuthClient
+
+    t = _t(request, deployment)
+    deployment.flags(taint_enforcement_enabled=False)
+    await deployment.register(bank_docs(widened=True))
+    for name in (BALANCE_AGENT, SUPPORT_AGENT):
+        await deployment.enroll(name, AgentKey.generate())
+    base = deployment.sdk
+    named = AgenticAuthClient(
+        base._base_url,  # noqa: SLF001 - same deployment, one extra header
+        admin_token=base._admin_token,  # noqa: SLF001
+        client=base._client,  # noqa: SLF001
+        acting_admin="https://idp.example|u42|Dana Ops",
+    )
+    first = await named.revoke(await base.admin.agent_id(BALANCE_AGENT), reason="leaked")
+    second = await base.revoke(await base.admin.agent_id(SUPPORT_AGENT))
+    assert (first["revoked_by"], first["revoked_by_subject"]) == (
+        "Dana Ops",
+        "https://idp.example|u42",
+    )
+    assert (second["revoked_by"], second["revoked_by_subject"]) == ("admin", None)
+    t.add("revoke:named", {k: first[k] for k in ("status", "revoked_by", "revoked_by_subject")})
+    t.add("revoke:unnamed", {k: second[k] for k in ("status", "revoked_by", "revoked_by_subject")})
+    t.save()
+
+
 def test_taint_is_a_recognised_label() -> None:
     """Guards the Taint import used by the transcript's grant view."""
     assert Taint.UNTRUSTED_EXTERNAL.value == "untrusted_external"
