@@ -63,7 +63,8 @@ async def latest_versions(
             Manifest.agent_id,
             func.max(Manifest.version).label("v"),
         )
-        .where(Manifest.agent_id.in_(agent_ids))
+        # A declined proposal (0.5.0) never became the agent's manifest.
+        .where(Manifest.agent_id.in_(agent_ids), Manifest.status != "declined")
         .group_by(Manifest.agent_id)
         .subquery()
     )

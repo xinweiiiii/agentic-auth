@@ -73,6 +73,7 @@ V0_4_0_CONTROL_PLANE: dict[str, tuple[str, ...]] = {
 # 0.5.0 (feature 013). Frozen on publication, like the others.
 V0_5_0_CONTROL_PLANE: dict[str, tuple[str, ...]] = {
     "agentic_auth_acting_admin_ignored": (),
+    "agentic_auth_proposals_rejected": (),
 }
 
 PHASE_3_4_CONTROL_PLANE: dict[str, tuple[str, ...]] = {

@@ -185,6 +185,17 @@ class AdminPlane:
         )
         return result
 
+    async def reject_proposal(self, agent_id: str, run_id: str, *, note: str) -> dict[str, Any]:
+        """Turn a cold-start proposal down, with the reason. It never becomes a manifest."""
+        result: dict[str, Any] = await self._t.json(
+            "POST",
+            f"/v1/agents/{agent_id}/proposed-manifest/reject",
+            token=self._token,
+            json={"run_id": run_id, "note": note},
+            extra_headers=self._acting,
+        )
+        return result
+
     # -- registration ----------------------------------------------------------
 
     async def register_agent(
@@ -354,6 +365,19 @@ class AuditPlane:
                 cursor=cursor,
             ),
         )
+
+    async def proposals(
+        self, *, status: str = "proposed", limit: int | None = None, cursor: str | None = None
+    ) -> dict[str, Any]:
+        """Cold-start proposals across every agent, newest first (``proposed``, ``ratified``,
+        ``rejected`` or ``any``). Read-only, so the audit-reader token is enough."""
+        result: dict[str, Any] = await self._t.json(
+            "GET",
+            "/v1/proposed-manifests",
+            token=self._token,
+            params=_params(status=status, limit=limit, cursor=cursor),
+        )
+        return result
 
     # -- the forward feed (0.5.0) ------------------------------------------------
 

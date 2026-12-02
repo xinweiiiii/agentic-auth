@@ -140,4 +140,53 @@ def ratify(
     rprint(json.dumps(response.json(), indent=2))
 
 
+@sandbox_app.command()
+def reject(
+    agent_id: str = typer.Argument(...),
+    run_id: str = typer.Option(..., "--run"),
+    note: str = typer.Option(..., "--note", help="Why it was turned down (required)"),
+    base_url: str = typer.Option("http://localhost:8000", "--url"),
+    token: str = typer.Option(..., "--token", envvar="AGENTIC_AUTH_ADMIN_TOKEN"),
+    acting_admin: str | None = ACTING_ADMIN_OPTION,
+) -> None:
+    """Turn a proposal down. It never becomes a manifest; a new sandbox run can propose again."""
+    with _client(base_url, token, acting_admin) as client:
+        response = client.post(
+            f"/v1/agents/{agent_id}/proposed-manifest/reject",
+            json={"run_id": run_id, "note": note},
+        )
+    if response.status_code != 200:
+        rprint(f"[red]not rejected:[/red] {response.status_code} {response.text}")
+        raise typer.Exit(code=1)
+    rprint(json.dumps(response.json(), indent=2))
+
+
+@sandbox_app.command()
+def proposals(
+    status: str = typer.Option("proposed", "--status", help="proposed | ratified | rejected | any"),
+    base_url: str = typer.Option("http://localhost:8000", "--url"),
+    token: str = typer.Option(
+        ..., "--token", envvar=["AGENTIC_AUTH_AUDIT_READ_TOKEN", "AGENTIC_AUTH_ADMIN_TOKEN"]
+    ),
+) -> None:
+    """List cold-start proposals across every agent, newest first."""
+    rows: list[dict] = []
+    cursor: str | None = None
+    with _client(base_url, token) as client:
+        while True:
+            params: dict[str, str | int] = {"status": status, "limit": 200}
+            if cursor:
+                params["cursor"] = cursor
+            response = client.get("/v1/proposed-manifests", params=params)
+            if response.status_code != 200:
+                rprint(f"[red]could not list:[/red] {response.status_code} {response.text}")
+                raise typer.Exit(code=1)
+            body = response.json()
+            rows.extend(body["data"])
+            cursor = body["page"]["next_cursor"]
+            if not cursor:
+                break
+    rprint(json.dumps(rows, indent=2))
+
+
 __all__ = ["sandbox_app"]

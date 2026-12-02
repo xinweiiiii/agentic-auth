@@ -28,6 +28,8 @@ from agentic_auth.schemas.sandbox import (
     ObservedRead,
     ProposedManifestRead,
     RatifyRequest,
+    RejectOutcome,
+    RejectRequest,
     SandboxRunListItem,
     SandboxRunPage,
     SandboxRunRead,
@@ -138,6 +140,34 @@ async def read_proposal(
 
     row = await sandbox.propose(db, run, agent_name=agent.name)
     return proposal_read(row, agent_id=agent_id, run_id=run.id)
+
+
+@router.post("/{agent_id}/proposed-manifest/reject", response_model=RejectOutcome)
+async def reject_proposal(
+    agent_id: uuid.UUID,
+    body: RejectRequest,
+    db: SessionDep,
+    sandbox: SandboxServiceDep,
+    acting: ActingAdminDep,
+) -> RejectOutcome:
+    """Turn a proposal down, with a note saying why (0.5.0). It never becomes a manifest; the
+    agent keeps whatever it had, and a new sandbox run can propose again."""
+    _require_enabled()
+    await _agent(db, agent_id)
+    row = await sandbox.reject(
+        db, run_id=body.run_id, agent_id=agent_id, note=body.note, acting=acting
+    )
+    return RejectOutcome(
+        manifest_id=row.id,
+        agent_id=agent_id,
+        run_id=body.run_id,
+        version=row.version,
+        status="rejected",
+        rejected_by=row.rejected_by,
+        rejected_by_subject=row.rejected_by_subject,
+        rejected_at=row.rejected_at,
+        note=row.decision_note,
+    )
 
 
 def proposal_status(row: Any) -> Literal["proposed", "ratified", "rejected"]:

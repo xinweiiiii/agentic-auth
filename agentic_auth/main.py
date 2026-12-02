@@ -40,6 +40,7 @@ from agentic_auth.api.v1 import (
     identity,
     jwks,
     manifests,
+    proposals,
     sandbox,
     scopes,
     stepup,
@@ -141,6 +142,7 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
     app.include_router(identity.router)
     app.include_router(stepup.router)
     app.include_router(sandbox.router)
+    app.include_router(proposals.router)
     app.include_router(agent_clients.router)
     app.include_router(decisions.router)
     app.include_router(audit.router)
