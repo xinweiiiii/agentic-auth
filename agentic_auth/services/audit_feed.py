@@ -1,4 +1,4 @@
-"""Feed positions for ``GET /v1/audit/decisions/feed`` (feature 013, OSS-3).
+"""Feed positions for ``GET /v1/audit/decisions/feed`` (feature 013).
 
 A position is ``(txid, seq)``: the writing transaction's id, then the row's insertion
 sequence. The feed serves rows in that order, and only rows whose transaction is older than the

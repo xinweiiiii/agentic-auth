@@ -1,4 +1,4 @@
-"""Step-up challenges as operators may see them: status only, never the secret (OSS-5b)."""
+"""Step-up challenges as operators may see them: status only, never the secret."""
 
 from __future__ import annotations
 

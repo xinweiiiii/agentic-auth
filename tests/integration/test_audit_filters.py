@@ -1,4 +1,4 @@
-"""Audit filters by target, data class and policy version (feature 013, OSS-6, US5)."""
+"""Audit filters by target, data class and policy version (feature 013, US5)."""
 
 from __future__ import annotations
 

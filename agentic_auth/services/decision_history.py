@@ -67,7 +67,7 @@ async def feed_page(
     after: str | None,
     limit: int,
 ) -> AuditFeedPage:
-    """``GET /v1/audit/decisions/feed``: the audit log read forward, gap-free (OSS-3)."""
+    """``GET /v1/audit/decisions/feed``: the audit log read forward, gap-free."""
     filters = parse_filters(raw_filters)
     position = parse_after(after)
     rows, next_after, caught_up = await audit_repo.feed_page(
@@ -102,7 +102,7 @@ async def history_page(
 
 
 async def summary_for(db: AsyncSession, *, since: str | None, until: str | None) -> AuditSummary:
-    """``GET /v1/audit/summary`` (OSS-7). Validated like the history filters, so a bad window
+    """``GET /v1/audit/summary``. Validated like the history filters, so a bad window
     is the same ``422 validation_error`` naming the parameter."""
     try:
         window = AuditSummaryQuery.model_validate(

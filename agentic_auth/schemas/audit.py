@@ -142,7 +142,7 @@ class AuditDecisionFilter(BaseModel):
     # only as a live counter.
     guarantee_level: Guarantee | None = None
     step_up_ref: uuid.UUID | None = None
-    # 0.5.0 (feature 013, OSS-6). Exact matches.
+    # 0.5.0 (feature 013). Exact matches.
     target: str | None = Field(default=None, max_length=512)
     data_class: str | None = Field(default=None, max_length=128)
     policy_version: int | None = Field(default=None, ge=1)

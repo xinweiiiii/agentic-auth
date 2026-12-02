@@ -1,4 +1,4 @@
-"""Step-up challenges, readable by status, never decidable from here (feature 013, OSS-5b).
+"""Step-up challenges, readable by status, never decidable from here (feature 013).
 
 The challenge id is the secret that completes a challenge, so no listing may ever contain it
 or anything derived from it.

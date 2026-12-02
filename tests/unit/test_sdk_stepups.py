@@ -1,4 +1,4 @@
-"""SDK and CLI for the step-up listing (feature 013, OSS-5b)."""
+"""SDK and CLI for the step-up listing (feature 013)."""
 
 from __future__ import annotations
 

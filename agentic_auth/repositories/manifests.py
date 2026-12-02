@@ -198,7 +198,7 @@ async def list_proposals(
     limit: int,
 ) -> list[tuple[Manifest, str]]:
     """Cold-start proposals across every agent, newest first, keyset on ``(created_at, id)``
-    (feature 013, OSS-5). ``status`` is ``proposed``, ``ratified``, ``rejected`` or ``any``.
+    (feature 013). ``status`` is ``proposed``, ``ratified``, ``rejected`` or ``any``.
     Hand-written manifests (no run) never appear. Returns ``limit + 1`` rows at most so the
     caller can tell whether there is another page."""
     from agentic_auth.models import Agent

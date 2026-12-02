@@ -43,10 +43,18 @@ In scope — anything that lets a caller do what the policy says it may not:
 - Forging, replaying, or reusing a token beyond its binding.
 - Identity or taint that can be spoofed by the agent it describes.
 - Identities, tokens, or request bodies appearing in metrics, traces, or logs.
+- A step-up challenge id (or anything derived from it) readable through any API, CLI or
+  log. The id completes the challenge; `GET /v1/consent/step-up` must never expose it.
+- An acting-person value (`Agentic-Auth-Acting-Admin`) recorded as the actor on a request
+  that did not use the admin token.
+- An audit row skipped or duplicated by a reader of `GET /v1/audit/decisions/feed` that
+  resumes from the last position it was given.
 
 Out of scope:
 
-- Anything requiring the admin token. It is a full-trust credential by design.
+- Anything requiring the admin token. It is a full-trust credential by design. This
+  includes naming any acting person with `Agentic-Auth-Acting-Admin`: the header records
+  whom the token's holder says it acted for, and attributes; it never authorises anything.
 - The documented development defaults — `dev-admin-token`, an empty issuer key generating
   an ephemeral one. These are loudly documented as development-only in `.env.example`.
 - Denial of service through sheer volume against an unprotected deployment.

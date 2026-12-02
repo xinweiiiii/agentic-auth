@@ -1,4 +1,4 @@
-"""The SDK sends the acting person only on admin decisions (feature 013, OSS-2)."""
+"""The SDK sends the acting person only on admin decisions (feature 013)."""
 
 from __future__ import annotations
 

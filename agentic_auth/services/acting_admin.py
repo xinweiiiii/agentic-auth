@@ -1,4 +1,4 @@
-"""Who is acting when the admin token is used (feature 013, OSS-2).
+"""Who is acting when the admin token is used (feature 013).
 
 Several people often share one admin credential through a tool or script. The optional
 ``Agentic-Auth-Acting-Admin`` header names the person a write is made for, so the record says

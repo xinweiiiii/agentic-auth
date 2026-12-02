@@ -1,4 +1,4 @@
-"""Rejecting a cold-start proposal (feature 013, OSS-4, US3)."""
+"""Rejecting a cold-start proposal (feature 013, US3)."""
 
 from __future__ import annotations
 

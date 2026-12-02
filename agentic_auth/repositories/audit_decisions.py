@@ -178,7 +178,7 @@ async def feed_page(
     limit: int,
 ) -> tuple[list[AuditDecision], FeedPosition, bool]:
     """The rows after ``after`` in feed order, ``(txid, seq)``. Returns ``(rows, next_after,
-    caught_up)`` (feature 013, OSS-3).
+    caught_up)`` (feature 013).
 
     On PostgreSQL only rows whose writing transaction is older than the oldest one still in
     flight are eligible, read in the same statement as the rows. Every such transaction has
@@ -222,7 +222,7 @@ async def feed_page(
 async def summary(
     db: DbSession, *, since: datetime, until: datetime
 ) -> tuple[int, int, dict[str, int]]:
-    """``(decisions, denials, denials by reason)`` for ``since <= ts < until`` (OSS-7). One
+    """``(decisions, denials, denials by reason)`` for ``since <= ts < until``. One
     grouped count, served from the covering index on ``ts`` (migration 0013)."""
     rows = (
         await db.execute(

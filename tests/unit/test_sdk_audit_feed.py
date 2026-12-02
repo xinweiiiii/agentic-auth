@@ -1,4 +1,4 @@
-"""SDK: one feed page, and a resumable tail (feature 013, OSS-3)."""
+"""SDK: one feed page, and a resumable tail (feature 013)."""
 
 from __future__ import annotations
 

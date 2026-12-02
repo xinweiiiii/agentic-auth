@@ -28,9 +28,9 @@ operators:
   ends. Set `idle_in_transaction_session_timeout` (for example `5min`) on the database so a
   forgotten session cannot stall the feed.
 
-Migration 0010 builds its index with `CREATE INDEX CONCURRENTLY`, so a large audit log stays
-writable. If it is interrupted, re-run `alembic upgrade head`: an invalid leftover index is
-dropped and rebuilt.
+Migrations 0010 and 0013 build their indexes with `CREATE INDEX CONCURRENTLY`, so a large
+audit log stays writable while they run. If one is interrupted, re-run `alembic upgrade head`:
+an invalid leftover index is dropped and rebuilt.
 
 ### Which token each route takes
 

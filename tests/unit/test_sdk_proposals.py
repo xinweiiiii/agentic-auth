@@ -1,4 +1,4 @@
-"""SDK and CLI for proposals (feature 013, OSS-4, OSS-5)."""
+"""SDK and CLI for proposals (feature 013)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Per-operation credentials in the published API description (feature 013, OSS-1).
+"""Per-operation credentials in the published API description (feature 013).
 
 Routes check credentials in plain dependencies (``require_admin`` and friends), not through
 FastAPI's ``Security()``, so ``app.openapi()`` would otherwise say nothing about who may call

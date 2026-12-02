@@ -1,4 +1,4 @@
-"""``agentic-auth audit tail`` (feature 013, OSS-3)."""
+"""``agentic-auth audit tail`` (feature 013)."""
 
 from __future__ import annotations
 
