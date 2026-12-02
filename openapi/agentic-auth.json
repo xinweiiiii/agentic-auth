@@ -2637,8 +2637,33 @@
       }
     },
     "securitySchemes": {
-      "bearerAuth": {
-        "description": "The admin bearer token (AGENTIC_AUTH_ADMIN_TOKEN in a local dev setup) for most routes, or the audit-reader token for /v1/audit/*. GET /.well-known/jwks.json needs no token at all.",
+      "adminToken": {
+        "description": "AGENTIC_AUTH_ADMIN_TOKEN. Registers manifests, decides proposals, revokes agents, and is accepted everywhere a narrower token is.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "auditToken": {
+        "description": "AGENTIC_AUTH_AUDIT_READ_TOKEN. Read-only: audit, decisions, identity material.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "consentToken": {
+        "description": "AGENTIC_AUTH_CONSENT_TOKEN. Starts sessions on behalf of users a proxy has validated.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "enrollToken": {
+        "description": "AGENTIC_AUTH_ENROLL_TOKEN. Begins and completes agent enrolment.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "hopToken": {
+        "description": "An SDK-issued hop token for the current hop of a delegation chain.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "humanIdToken": {
+        "description": "An ID token from the configured human identity provider. Approves step-up consent. Where no human IdP is configured, the admin token stands in.",
         "scheme": "bearer",
         "type": "http"
       }
@@ -2668,6 +2693,7 @@
             "description": "Successful Response"
           }
         },
+        "security": [],
         "summary": "Get Jwks",
         "tags": [
           "ops"
@@ -2689,6 +2715,7 @@
             "description": "Successful Response"
           }
         },
+        "security": [],
         "summary": "Get Authorization Server Metadata",
         "tags": [
           "ops"
@@ -2712,6 +2739,7 @@
             "description": "Successful Response"
           }
         },
+        "security": [],
         "summary": "Healthz",
         "tags": [
           "ops"
@@ -2735,6 +2763,7 @@
             "description": "Successful Response"
           }
         },
+        "security": [],
         "summary": "Readyz",
         "tags": [
           "ops"
@@ -2834,6 +2863,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "List Agents",
         "tags": [
           "agents"
@@ -2889,6 +2923,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Register Agent",
         "tags": [
           "agents"
@@ -2986,6 +3025,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "List Clients",
         "tags": [
           "client-mapping"
@@ -3053,6 +3097,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Map Client",
         "tags": [
           "client-mapping"
@@ -3114,6 +3163,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Unmap Client",
         "tags": [
           "client-mapping"
@@ -3183,6 +3237,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "enrollToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Begin Enrollment",
         "tags": [
           "enrollment"
@@ -3252,6 +3314,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "enrollToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Complete Enrollment",
         "tags": [
           "enrollment"
@@ -3311,6 +3381,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Get Identity",
         "tags": [
           "identity"
@@ -3388,6 +3466,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Read Proposal",
         "tags": [
           "cold-start"
@@ -3460,6 +3543,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Ratify Proposal",
         "tags": [
           "cold-start"
@@ -3519,6 +3607,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Get Reconciliation",
         "tags": [
           "agents"
@@ -3596,6 +3689,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Revoke Agent",
         "tags": [
           "identity"
@@ -3667,6 +3765,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "List Runs",
         "tags": [
           "cold-start"
@@ -3735,6 +3838,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Start Run",
         "tags": [
           "cold-start"
@@ -3804,6 +3912,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Read Run",
         "tags": [
           "cold-start"
@@ -3864,6 +3977,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Get Chain",
         "tags": [
           "audit"
@@ -4102,6 +4223,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "List Decisions",
         "tags": [
           "audit"
@@ -4161,6 +4290,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "hopToken": []
+          }
+        ],
         "summary": "Authorize",
         "tags": [
           "authorize"
@@ -4220,6 +4354,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "consentToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Create Consent",
         "tags": [
           "consent"
@@ -4280,6 +4422,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Raise Challenge",
         "tags": [
           "step-up"
@@ -4340,6 +4487,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "humanIdToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Complete Challenge",
         "tags": [
           "step-up"
@@ -4482,6 +4637,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "List Decisions",
         "tags": [
           "decisions"
@@ -4541,6 +4704,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Get Identity By Name",
         "tags": [
           "identity"
@@ -4635,6 +4806,14 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "auditToken": []
+          },
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "List Revocations",
         "tags": [
           "identity"
@@ -4692,6 +4871,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Submit Manifest",
         "tags": [
           "manifests"
@@ -4767,6 +4951,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Read Manifest",
         "tags": [
           "manifests"
@@ -4842,6 +5031,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "adminToken": []
+          }
+        ],
         "summary": "Get Scope Catalog",
         "tags": [
           "scopes"
@@ -4881,6 +5075,7 @@
             "description": "Validation Error"
           }
         },
+        "security": [],
         "summary": "Exchange Token",
         "tags": [
           "token"
@@ -4940,6 +5135,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "hopToken": []
+          }
+        ],
         "summary": "Mint Transaction Token",
         "tags": [
           "token"
@@ -4947,11 +5147,6 @@
       }
     }
   },
-  "security": [
-    {
-      "bearerAuth": []
-    }
-  ],
   "servers": [
     {
       "description": "Local control plane \u2014 see the Get Started tutorial",

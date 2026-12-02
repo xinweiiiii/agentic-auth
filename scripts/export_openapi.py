@@ -20,20 +20,9 @@ from agentic_auth.main import create_app
 
 OUT = Path(__file__).resolve().parents[1] / "openapi" / "agentic-auth.json"
 
-# The FastAPI app declares its own auth checks per-route (AdminDep / AuditReaderDep)
-# rather than through FastAPI's Security() system, so app.openapi() has no
-# securitySchemes of its own. Adding one here lets the docs site's interactive
-# explorer show a single "Authorize" control instead of requiring a header to be
-# retyped on every request — see the how-to guides for which routes actually need it.
-BEARER_SECURITY_SCHEME = {
-    "type": "http",
-    "scheme": "bearer",
-    "description": (
-        "The admin bearer token (AGENTIC_AUTH_ADMIN_TOKEN in a local dev setup) for "
-        "most routes, or the audit-reader token for /v1/audit/*. "
-        "GET /.well-known/jwks.json needs no token at all."
-    ),
-}
+# Each operation's ``security`` comes from the auth dependencies it actually runs
+# (agentic_auth/api/openapi_security.py), so the description says per route which token is
+# needed, including ``security: []`` on the public ones. There is no global requirement.
 
 
 def build() -> dict:
@@ -45,10 +34,6 @@ def build() -> dict:
             "description": "Local control plane — see the Get Started tutorial",
         }
     )
-    schema.setdefault("components", {}).setdefault("securitySchemes", {})["bearerAuth"] = (
-        BEARER_SECURITY_SCHEME
-    )
-    schema["security"] = [{"bearerAuth": []}]
     schema["info"]["x-generated-from"] = "agentic_auth.main.create_app().openapi()"
     return schema
 

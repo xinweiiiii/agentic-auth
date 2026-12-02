@@ -16,6 +16,22 @@ authorization, token exchange, and the audit chain — and nothing else changes.
 | `ADMIN_TOKEN` | `dev-admin-token` | Full-trust credential for every control-plane write. **Replace before any shared deployment.** |
 | `DISCOVERY_TIMEOUT_SECONDS` | `5` | RFC 9728 capability discovery. |
 
+### Which token each route takes
+
+`openapi/agentic-auth.json` states it per operation, generated from the checks each route runs:
+
+| Scheme | Setting | Accepted by |
+|---|---|---|
+| `adminToken` | `ADMIN_TOKEN` | Every admin write, and everywhere a narrower token is accepted |
+| `auditToken` | `AUDIT_READ_TOKEN` | `GET /v1/audit/*`, `GET /v1/decisions`, identity reads |
+| `enrollToken` | `ENROLL_TOKEN` | Enrolment |
+| `consentToken` | `CONSENT_TOKEN` | Consent |
+| `humanIdToken` | your human IdP | Step-up approval (the admin token stands in when no human IdP is configured) |
+| `hopToken` | issued by the SDK | `POST /v1/authorize`, `POST /v1/token/transaction` |
+
+Operations with `security: []` take no bearer: health, readiness, the key set, the
+well-known metadata, and `POST /v1/token/exchange` (its tokens are in the form body, RFC 8693).
+
 ## Token issuance
 
 | Setting | Default | Notes |

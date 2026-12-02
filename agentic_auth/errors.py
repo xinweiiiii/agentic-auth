@@ -185,3 +185,21 @@ class SubjectMismatch(DomainError):
 
     status_code = 422
     code = "subject_mismatch"
+
+
+class ProposalAlreadyDecided(DomainError):
+    """A cold-start proposal is decided once: ratified or rejected, never both, never twice.
+
+    ``details`` names who decided it, when, and how, so the second caller can tell the
+    person who lost the race what happened instead of retrying blindly.
+    """
+
+    status_code = 409
+    code = "proposal_already_decided"
+
+
+class AgentRevokedForRatify(DomainError):
+    """A revoked agent cannot be given a new manifest. Rejecting its proposal is allowed."""
+
+    status_code = 409
+    code = "agent_revoked"
