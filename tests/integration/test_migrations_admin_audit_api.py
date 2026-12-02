@@ -36,9 +36,29 @@ async def test_round_trip(scratch_database) -> None:  # noqa: F811
         == 1
     )
 
+    # 0010: feed txid, defaulting to the writing transaction, and its index
+    assert "txid" in await _columns(scratch_database, "audit_decisions")
+    default = await _scalar(
+        scratch_database,
+        "SELECT column_default FROM information_schema.columns "
+        "WHERE table_name = 'audit_decisions' AND column_name = 'txid'",
+    )
+    assert "pg_current_xact_id" in default
+    assert (
+        await _scalar(
+            scratch_database,
+            "SELECT indisvalid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+            "WHERE c.relname = 'ix_audit_decisions_txid_seq'",
+        )
+        is True
+    )
+
     _alembic(scratch_database, "downgrade", BEFORE)
     assert "ratified_by_subject" not in await _columns(scratch_database, "manifests")
     assert "revoked_by" not in await _columns(scratch_database, "trust_anchors")
 
+    assert "txid" not in await _columns(scratch_database, "audit_decisions")
+
     _alembic(scratch_database, "upgrade", "head")
     assert "revoked_by_subject" in await _columns(scratch_database, "trust_anchors")
+    assert "txid" in await _columns(scratch_database, "audit_decisions")

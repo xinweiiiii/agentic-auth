@@ -22,6 +22,17 @@ versioning](https://semver.org/spec/v2.0.0.html).
   CLI: `--acting-admin` (or `AGENTIC_AUTH_ACTING_ADMIN`) on `sandbox ratify` and
   `identity revoke`. SDK: `AgenticAuthClient(..., acting_admin=...)`, and
   `admin.ratify_proposal()`.
+- **A gap-free audit feed.** `GET /v1/audit/decisions/feed?after=start|now|<position>` reads
+  the decision log forward, oldest first. A row is served only once every transaction older
+  than it has finished, so a reader that resumes from the last position it saw never skips a
+  row that committed late: insertion order (`seq`) and commit order can differ, and a `seq`
+  cursor would miss those rows. Every audit row now carries `seq` and an opaque
+  `feed_position`. CLI: `agentic-auth audit tail [--after ...] [--follow]`, which prints the
+  resume position to stderr on exit. SDK: `audit.feed()` and `audit.tail()`, an async iterator
+  with a `.position` to persist. Needs PostgreSQL 13 or later; the control plane refuses to
+  start on an older server. The newest rows appear once the oldest open transaction in the
+  database finishes, so set `idle_in_transaction_session_timeout` to keep a forgotten session
+  from holding the feed back.
 - Ratify now keeps the optional `note` it always accepted, returned as `note` and on the
   proposal read as `decision_note`.
 

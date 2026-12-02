@@ -17,6 +17,7 @@ require_extra(
 import contextlib
 import logging
 from collections.abc import AsyncIterator
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.responses import Response
@@ -58,13 +59,34 @@ from agentic_auth.services.revocation import RevocationService
 logger = logging.getLogger(__name__)
 
 
+MIN_POSTGRES = 130000  # pg_current_xact_id(), which the audit feed depends on (0.5.0)
+
+
+class UnsupportedDatabase(RuntimeError):
+    pass
+
+
+async def check_database_version(session: Any) -> None:
+    """Refuse to serve on PostgreSQL older than 13: the audit feed's gap-free guarantee rests
+    on ``pg_current_xact_id()``. Migration 0010 refuses too; this catches a database that was
+    restored or swapped underneath an already-migrated schema."""
+    if session.bind.dialect.name != "postgresql":
+        return
+    found = await session.scalar(text("SELECT current_setting('server_version_num')::int"))
+    if found is not None and int(found) < MIN_POSTGRES:
+        raise UnsupportedDatabase(f"PostgreSQL 13 or later is required (found {found})")
+
+
 @contextlib.asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Rebuild the revoked-agents set from the database, so a flushed Redis can never make
     the control plane more permissive than the table."""
     try:
         async with get_sessionmaker()() as session:
+            await check_database_version(session)
             await RevocationService(AnchorCache(get_redis())).rebuild(session, get_redis())
+    except UnsupportedDatabase:
+        raise
     except Exception:  # pragma: no cover - startup without a database (docs builds, tests)
         logger.warning("could not rebuild the revoked-agents set at startup")
 
