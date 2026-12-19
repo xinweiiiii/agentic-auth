@@ -170,8 +170,8 @@ class Verifier:
             self.telemetry.span(
                 "verify.admit",
                 {
-                    "authz.outcome": "allow" if admission.admitted else "deny",
-                    "authz.deny_reason": getattr(admission, "reason", None),
+                    "authz.outcome": "allow" if admission.ok else "deny",
+                    "authz.deny_reason": admission.reason,
                     "authz.privileged": privileged,
                 },
             )

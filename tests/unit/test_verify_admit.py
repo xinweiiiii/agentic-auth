@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 
@@ -446,3 +448,37 @@ def test_a_refusal_explains_itself_and_an_ordinary_admission_carries_no_transact
         _headers(grant, identity_assertion(support_key, grant, READ_BALANCE)), target=READ_BALANCE
     )
     assert ok.ok is True and ok.transaction is None and ok.detail is None and ok.reason is None
+
+
+def test_verifier_emits_telemetry_for_allow_and_deny_outcomes(verifier, issuer, support_key) -> None:
+    class RecordingSink:
+        def __init__(self) -> None:
+            self.spans: list[tuple[str, Mapping[str, Any]]] = []
+
+        def span(self, name: str, attributes: Mapping[str, Any]) -> None:
+            self.spans.append((name, attributes))
+
+        def event(self, name: str, attributes: Mapping[str, Any]) -> None:
+            pass
+
+    sink = RecordingSink()
+    verifier.telemetry = sink
+
+    grant = _grant(issuer, READ_BALANCE)
+    identity = identity_assertion(support_key, grant, READ_BALANCE)
+    admitted = verifier.admit(_headers(grant, identity), target=READ_BALANCE)
+    refused = verifier.admit({}, target=READ_BALANCE)
+
+    assert admitted.ok is True
+    assert refused.ok is False
+    assert len(sink.spans) == 2
+
+    allow_name, allow_attributes = sink.spans[0]
+    assert allow_name == "verify.admit"
+    assert allow_attributes["authz.outcome"] == "allow"
+    assert allow_attributes["authz.deny_reason"] is None
+
+    deny_name, deny_attributes = sink.spans[1]
+    assert deny_name == "verify.admit"
+    assert deny_attributes["authz.outcome"] == "deny"
+    assert deny_attributes["authz.deny_reason"] == "GRANT_MISSING"
